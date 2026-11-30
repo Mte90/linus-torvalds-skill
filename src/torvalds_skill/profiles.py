@@ -61,6 +61,8 @@ class ModelProfile:
     review_timeout: int = 900
     fallback_models: list[str] = field(default_factory=list)
     review_max_tokens: int | None = None
+    enable_thinking: bool = True
+    reasoning_effort: str | None = None
 
 
 # Built-in known profiles table
@@ -107,6 +109,16 @@ KNOWN_PROFILES: dict[str, ModelProfile] = {
         # reasoning and never emits content (reasoning_only_response). 16K
         # forces it to stop thinking and produce the review (~19s, verified).
         review_max_tokens=16000,
+        # Verified 2026-11-30: with thinking enabled and no effort cap, Mistral
+        # exhausts the full 16K budget on reasoning_content and emits zero
+        # content (finish_reason=length, reasoning_only=True). Disabling
+        # thinking entirely fixes the symptom but kills the model's core
+        # capability. reasoning_effort="low" keeps thinking ON while bounding
+        # the reasoning phase so content still fits in the 16K budget
+        # (finish_reason=stop, ~14 findings in 8s, verified on 12K-char
+        # chunked prompts).
+        enable_thinking=True,
+        reasoning_effort="low",
     ),
     "qwen3.8-27b": ModelProfile(
         # Reasoning model (verified: spends budget on thinking traces before
@@ -124,6 +136,41 @@ KNOWN_PROFILES: dict[str, ModelProfile] = {
         review_timeout=2400,
         fallback_models=["gpt-oss-120b", "mistral-small-4-119b"],
         review_max_tokens=131072,
+    ),
+    "glm5.3": ModelProfile(
+        # Same generation family as glm5.2 but with 1M-token context window.
+        reasoning=True,
+        slow=True,
+        # Review path sends whole prompts when they fit the budget; glm5.3
+        # deep-reasons past the 32K output cap whenever the task is a
+        # whole-program review (85K with-skill prompt, 29K baseline prompt —
+        # both reasoning_only). 25000 forces BOTH arms through the chunked
+        # pipeline, keeping reasoning bounded per file. Verified 2026-11-25:
+        # with-skill chunks 5/5 at review_max_tokens=32000.
+        prompt_budget_chars=25000,
+        distill_mode="single",
+        strict_truncation=True,
+        timeout=600,
+        max_tokens=16000,
+        parallel_workers=3,
+        review_timeout=2400,
+        fallback_models=["mistral-small-4-119b", "gpt-oss-120b", "glm5.2"],
+        review_max_tokens=32000,
+    ),
+    "deepseek-v4.1-flash": ModelProfile(
+        # Reasoning model (verified: returns reasoning_content). "Flash" variant
+        # is faster than full deepseek but still needs reasoning-aware timeouts.
+        reasoning=True,
+        slow=False,
+        prompt_budget_chars=50000,
+        distill_mode="single",
+        strict_truncation=True,
+        timeout=600,
+        max_tokens=16000,
+        parallel_workers=3,
+        review_timeout=2400,
+        fallback_models=["gpt-oss-120b", "glm5.2"],
+        review_max_tokens=32000,
     ),
 }
 
@@ -225,13 +272,15 @@ def _load_env_override(model_name: str) -> dict[str, Any]:
         "review_timeout",
         "fallback_models",
         "review_max_tokens",
+        "enable_thinking",
+        "reasoning_effort",
     ]
 
     for field_name in fields:
         env_key = f"LLM_PROFILE_{model_upper}__{field_name.upper()}"
         if env_val := os.environ.get(env_key):
             # Parse value based on field type
-            if field_name in ("reasoning", "slow", "strict_truncation"):
+            if field_name in ("reasoning", "slow", "strict_truncation", "enable_thinking"):
                 overrides[field_name] = env_val.lower() == "true"
             elif field_name in (
                 "prompt_budget_chars",

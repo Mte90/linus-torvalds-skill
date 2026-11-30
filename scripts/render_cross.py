@@ -17,7 +17,14 @@ from pathlib import Path
 from typing import Any
 
 # Models to include in the matrix
-MODELS = ["gpt-oss-120b", "mistral-small-4-119b", "glm5.2", "qwen3.8-27b"]
+MODELS = [
+    "gpt-oss-120b",
+    "mistral-small-4-119b",
+    "glm5.2",
+    "glm5.3",
+    "deepseek-v4.1-flash",
+    "qwen3.8-27b",
+]
 
 ROOT = Path(__file__).resolve().parent.parent
 

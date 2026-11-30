@@ -11,6 +11,7 @@ if str(SRC) not in sys.path:
 
 from report.build_comparison import compute_refusal_metrics
 from scripts.run_eval import (
+    SMALLCHAT_FILES,
     _cross_pairs,
     _extract_json_from_content,
     _status_cells,
@@ -645,37 +646,48 @@ class TestCrossPairsAndStatusCells:
     """Tests for _cross_pairs and _status_cells helpers."""
 
     def test_cross_pairs_single_model_yields_three_off_diagonal(self):
-        """Test that cross mode with single model filter yields exactly 3 off-diagonal pairs."""
-        # Mock MODELS to have 4 models
+        """Test that cross mode with single model filter yields off-diagonal pairs."""
         models_filter = ["mistral-small-4-119b"]
 
         pairs = _cross_pairs(models_filter)
 
-        # Should have exactly 3 pairs (mistral × all other models)
-        assert len(pairs) == 3
+        # Should have exactly 5 pairs (mistral × all other models)
+        assert len(pairs) == 5
         # All pairs should have mistral as reviewer (first element)
         assert all(m == "mistral-small-4-119b" for m, _ in pairs)
         # No diagonal pairs (mistral × mistral should be excluded)
         assert all(m != s for m, s in pairs)
-        # Should span all other 3 models as skills
+        # Should span all other 5 models as skills
         skills = [s for _, s in pairs]
-        assert set(skills) == {"gpt-oss-120b", "glm5.2", "qwen3.8-27b"}
+        assert set(skills) == {
+            "gpt-oss-120b",
+            "glm5.2",
+            "glm5.3",
+            "deepseek-v4.1-flash",
+            "qwen3.8-27b",
+        }
 
     def test_status_cells_single_model_cross_spans_all_skills(self):
-        """Test that status table cells for single model filter span all 4 skills in cross mode."""
+        """Test that status table cells for single model filter span all skills in cross mode."""
         models_filter = ["glm5.2"]
 
         cells = _status_cells(models_filter, cross_mode=True)
 
-        # Should have exactly 3 cells (glm5.2 × all other models)
-        assert len(cells) == 3
+        # Should have exactly 5 cells (glm5.2 × all other models)
+        assert len(cells) == 5
         # All cells should have glm5.2 as model (first element)
         assert all(m == "glm5.2" for m, _ in cells)
         # No diagonal cells
         assert all(m != s for m, s in cells)
-        # Should span all other 3 skills
+        # Should span all other 5 skills
         skills = [s for _, s in cells]
-        assert set(skills) == {"gpt-oss-120b", "mistral-small-4-119b", "qwen3.8-27b"}
+        assert set(skills) == {
+            "gpt-oss-120b",
+            "mistral-small-4-119b",
+            "glm5.3",
+            "deepseek-v4.1-flash",
+            "qwen3.8-27b",
+        }
 
     def test_cross_pairs_with_skills_filter_spans_only_selected_skills(self):
         """Test that skills_filter restricts skill sources in cross pairs."""
@@ -717,6 +729,7 @@ class TestReasoningOnlyFallback:
         profile = MagicMock()
         profile.review_timeout = 60
         profile.reasoning = True
+        profile.prompt_budget_chars = 999999
         monkeypatch.setattr("scripts.run_eval.get_profile", lambda model: profile)
 
     def test_codebase_mode_retries_on_reasoning_only(self, monkeypatch):
@@ -752,5 +765,51 @@ class TestReasoningOnlyFallback:
 
         result = run_model_on_codebase("qwen", [], no_judge=True, baseline=True)
 
-        assert len(calls) == 2
+        # 2 single-call attempts + 5 chunk files × 2 attempts each (all raise)
+        assert len(calls) == 2 + len(SMALLCHAT_FILES) * 2
         assert result is None
+
+    def test_reasoning_only_triggers_chunked_fallback(self, monkeypatch):
+        self._patch_profile(monkeypatch)
+        monkeypatch.setattr("scripts.run_eval.build_codebase_prompt", lambda skill: "prompt")
+        calls = []
+
+        def mock_call_llm(model, prompt, timeout=600, **kwargs):
+            calls.append(prompt)
+            if prompt == "prompt":
+                raise RuntimeError("reasoning_only_response")
+            return self.REVIEW
+
+        monkeypatch.setattr("scripts.run_eval.call_llm", mock_call_llm)
+
+        result = run_model_on_codebase("qwen", [], no_judge=True, baseline=True)
+
+        # 2 single-call attempts (both raise) + 1 successful call per chunk file
+        assert len(calls) == 2 + len(SMALLCHAT_FILES)
+        assert result is not None
+        assert len(result["findings"]) == len(SMALLCHAT_FILES)
+
+    def test_budget_gate_skips_single_call(self, monkeypatch):
+        self._patch_profile(monkeypatch)
+        # Override budget so "prompt" (5 chars) exceeds it
+        profile = MagicMock()
+        profile.review_timeout = 60
+        profile.reasoning = True
+        profile.prompt_budget_chars = 3
+        monkeypatch.setattr("scripts.run_eval.get_profile", lambda model: profile)
+        monkeypatch.setattr("scripts.run_eval.build_codebase_prompt", lambda skill: "prompt")
+        calls = []
+
+        def mock_call_llm(model, prompt, timeout=600, **kwargs):
+            calls.append(prompt)
+            return self.REVIEW
+
+        monkeypatch.setattr("scripts.run_eval.call_llm", mock_call_llm)
+
+        result = run_model_on_codebase("glm5.3", [], no_judge=True, baseline=True)
+
+        # No single-call attempt — went straight to chunked
+        assert "prompt" not in calls
+        assert len(calls) == len(SMALLCHAT_FILES)
+        assert result is not None
+        assert len(result["findings"]) == len(SMALLCHAT_FILES)

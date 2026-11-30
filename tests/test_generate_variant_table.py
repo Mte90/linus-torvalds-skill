@@ -51,15 +51,21 @@ def test_variant_stats_populated():
 
     stats = get_variant_stats()
 
-    assert len(stats) == 4
+    assert len(stats) == 6
     models = {s["model"] for s in stats}
-    assert models == {"gpt-oss-120b", "glm5.2", "mistral-small-4-119b", "qwen3.8-27b"}
+    assert models == {
+        "gpt-oss-120b",
+        "glm5.2",
+        "glm5.3",
+        "deepseek-v4.1-flash",
+        "mistral-small-4-119b",
+        "qwen3.8-27b",
+    }
 
-    # Verify word counts are positive for existing skill files
-    # qwen3.8-27b may have 0 words if SKILL-Qwen.md doesn't exist yet (graceful skip)
+    # Models whose skill/soul files may not exist yet (pending generation)
+    pending = {"qwen3.8-27b", "glm5.3", "deepseek-v4.1-flash"}
     for s in stats:
-        if s["model"] == "qwen3.8-27b":
-            # Allow 0 words for qwen if skill file is absent (pending state)
+        if s["model"] in pending:
             assert s["skill_words"] >= 0, f"{s['model']} skill words should be non-negative"
             assert s["soul_words"] >= 0, f"{s['model']} soul words should be non-negative"
         else:
@@ -100,7 +106,7 @@ def test_skill_table_format():
     assert lines[1] == "|---|---|---|"
 
     # Check data rows
-    assert len(lines) == 6  # header + separator + 4 data rows
+    assert len(lines) == 8  # header + separator + 6 data rows
     for line in lines[2:]:
         assert line.startswith("|")
         assert line.endswith("|")
@@ -119,7 +125,7 @@ def test_soul_table_format():
     assert lines[1] == "|---|---|"
 
     # Check data rows
-    assert len(lines) == 6  # header + separator + 4 data rows
+    assert len(lines) == 8  # header + separator + 6 data rows
     for line in lines[2:]:
         assert line.startswith("|")
         assert line.endswith("|")

@@ -1,8 +1,8 @@
 ---
 title: Model Comparison — SmallChat Review
-date: 2026-11-11
+date: 2026-11-30
 codebase: antirez/smallchat
-models: gpt-oss-120b, glm5.2, mistral, qwen3.8-27b
+models: gpt-oss-120b, glm5.2, glm5.3, deepseek-v4.1-flash, mistral, qwen3.8-27b
 skill: linus-torvalds-skill (language-agnostic)
 method: static review, skill triggers applied per source file
 ---
@@ -26,6 +26,8 @@ This report answers: **Does adding the skill help or hurt each model?** (Baselin
 |-------|---------------|-------------------|---------------------|---------|
 | gpt-oss-120b | 8 | 3 | 3 | Skill adds value |
 | glm5.2 | 11 | 3 | 2 | Skill adds value |
+| glm5.3 | 12 | 2 | 1 | Skill adds value |
+| deepseek-v4.1-flash | 11 | 2 | 0 | No change |
 | mistral | 9 | 4 | 4 | Skill adds value |
 | qwen3.8-27b | 16 | 3 | 3 | Skill adds value |
 
@@ -35,10 +37,10 @@ The skill adds the most value for mistral, which gained 4 critical finding(s) ex
 
 ## Metrics Summary
 
-| Metric | gpt-oss-120b | glm5.2 | mistral | qwen3.8-27b |
-|-------- | :---: | :---: | :---: | :---:|
-| Findings (raw) |12 | 11 | 15 | 21 |
-| Findings (dedup) |8 | 11 | 9 | 16 |
+| Metric | gpt-oss-120b | glm5.2 | glm5.3 | deepseek-v4.1-flash | mistral | qwen3.8-27b |
+|-------- | :---: | :---: | :---: | :---: | :---: | :---:|
+| Findings (raw) |12 | 11 | 12 | 11 | 15 | 21 |
+| Findings (dedup) |8 | 11 | 12 | 11 | 9 | 16 |
 
 **DS is the primary metric.** Detection Score combines precision and recall against ground-truth bug matches, so it drives every ranking in this report. Judge scores reflect one model's opinion of review quality: use them to break ties, not to rank.
 
@@ -52,7 +54,9 @@ Each variant is distilled from the same 350 patterns. Distill settings (mode, to
 | Model | Skill file | Distill mode | Review token budget | Severity calibration |
 |-------|------------|--------------|---------------------|---------------------|
 | gpt-oss-120b | [linus-torvalds-skill/gpt-oss/skill.md](linus-torvalds-skill/gpt-oss/skill.md) | single | 16000 (default) | balanced |
-| glm5.2 | [linus-torvalds-skill/glm/skill.md](linus-torvalds-skill/glm/skill.md) | single | 32000 | downgrade ONLY style/docs borderline, never correctness/error-handling |
+| glm5.2 | [linus-torvalds-skill/glm5.2/skill.md](linus-torvalds-skill/glm5.2/skill.md) | single | 32000 | downgrade ONLY style/docs borderline, never correctness/error-handling |
+| glm5.3 | unknown | single | 32000 | — |
+| deepseek-v4.1-flash | unknown | single | 32000 | — |
 | mistral | [linus-torvalds-skill/mistral/skill.md](linus-torvalds-skill/mistral/skill.md) | two-stage | 16000 | under-rates → upgrade borderline |
 | qwen3.8-27b | [linus-torvalds-skill/qwen/skill.md](linus-torvalds-skill/qwen/skill.md) | single | 131072 | none measured |
 
@@ -64,58 +68,63 @@ Each variant is distilled from the same 350 patterns. Distill settings (mode, to
 
 ## Finding Consensus Matrix
 
-Every finding from gpt-oss-120b and glm5.2 and mistral and qwen3.8-27b reviews, mapped to the underlying issue. ✓ = found, ✗ = missed. Severity shown in parentheses.
+Every finding from gpt-oss-120b and glm5.2 and glm5.3 and deepseek-v4.1-flash and mistral and qwen3.8-27b reviews, mapped to the underlying issue. ✓ = found, ✗ = missed. Severity shown in parentheses.
 
 ### chatlib.c
 
-| # | Issue | gpt-oss-120b | glm5.2 | mistral | qwen3.8-27b | Consensus |
-|---|---|:---:|:---:|:---:|:---:|:---:|
-| 1 | TCPConnect leaks memory when connect returns... | ✓ (HIGH) | ✓ (HIGH) | ✗ | ✗ | — |
-| 2 | socketSetNonBlockNoDelay ignores setsockopt error | ✓ (HIGH) | ✗ | ✓ (HIGH) | ✓ (HIGH) | 3/4 |
-| 3 | Fatal abort on out-of-memory in chatMalloc and... | ✗ | ✓ (HIGH) | ✓ (CRITICAL) | ✗ | — |
-| 4 | Finding title: Fatal abort for recoverable memory... | ✗ | ✗ | ✗ | ✓ (CRITICAL) | qwen3.8-27b only |
+| # | Issue | gpt-oss-120b | glm5.2 | glm5.3 | deepseek-v4.1-flash | mistral | qwen3.8-27b | Consensus |
+|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| 1 | TCPConnect leaks memory when connect returns... | ✓ (HIGH) | ✓ (HIGH) | ✗ | ✓ (HIGH) | ✗ | ✗ | — |
+| 2 | socketSetNonBlockNoDelay ignores setsockopt error | ✓ (HIGH) | ✗ | ✗ | ✗ | ✓ (HIGH) | ✓ (HIGH) | — |
+| 3 | Fatal abort on out-of-memory in chatMalloc and... | ✗ | ✓ (HIGH) | ✗ | ✗ | ✓ (CRITICAL) | ✗ | — |
+| 4 | Finding title: Fatal abort for recoverable memory... | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ (CRITICAL) | qwen3.8-27b only |
 
 *Severity: reject = critical bug, request-changes = important bug, nitpick = minor issue.*
 
 ### chatlib.h
 
-| # | Issue | gpt-oss-120b | glm5.2 | mistral | qwen3.8-27b | Consensus |
-|---|---|:---:|:---:|:---:|:---:|:---:|
-| 5 | TCPConnect signature should use const char *addr | ✓ (CRITICAL) | ✓ (MEDIUM) | ✓ (MEDIUM) | ✓ (HIGH) | 4/4 |
-| 6 | Missing .PHONY declarations | ✓ (MEDIUM) | ✓ (MEDIUM) | ✓ (MEDIUM) | ✓ (HIGH) | 4/4 |
-| 7 | Unnecessary `-W` flag | ✓ (LOW) | ✓ (LOW) | ✗ | ✓ (MEDIUM) | 3/4 |
-| 8 | Sparse documentation | ✗ | ✗ | ✓ (LOW) | ✗ | mistral only |
-| 9 | Incomplete Cleanup | ✗ | ✗ | ✓ (LOW) | ✗ | mistral only |
-| 10 | Special targets are not declared `.PHONY` | ✗ | ✗ | ✗ | ✓ (LOW) | qwen3.8-27b only |
+| # | Issue | gpt-oss-120b | glm5.2 | glm5.3 | deepseek-v4.1-flash | mistral | qwen3.8-27b | Consensus |
+|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| 5 | TCPConnect signature should use const char *addr | ✓ (CRITICAL) | ✓ (MEDIUM) | ✓ (MEDIUM) | ✓ (MEDIUM) | ✓ (MEDIUM) | ✓ (HIGH) | 6/6 |
+| 6 | Missing .PHONY declarations | ✓ (MEDIUM) | ✓ (MEDIUM) | ✗ | ✓ (LOW) | ✓ (MEDIUM) | ✓ (HIGH) | 5/6 |
+| 7 | Unnecessary `-W` flag | ✓ (LOW) | ✓ (LOW) | ✗ | ✓ (LOW) | ✗ | ✓ (MEDIUM) | — |
+| 8 | Bare boolean flag `nonblock` in `TCPConnect` —... | ✗ | ✗ | ✓ (MEDIUM) | ✗ | ✓ (LOW) | ✗ | — |
+| 9 | `CFLAGS` assigned with `=` instead of `?=` | ✗ | ✗ | ✗ | ✓ (LOW) | ✗ | ✓ (LOW) | — |
+| 10 | Incomplete Cleanup | ✗ | ✗ | ✗ | ✗ | ✓ (LOW) | ✗ | mistral only |
 
 *Severity: reject = critical bug, request-changes = important bug, nitpick = minor issue.*
 
 ### smallchat-client.c
 
-| # | Issue | gpt-oss-120b | glm5.2 | mistral | qwen3.8-27b | Consensus |
-|---|---|:---:|:---:|:---:|:---:|:---:|
-| 11 | Ignoring write return value may cause SIGPIPE... | ✓ (HIGH) | ✗ | ✗ | ✓ (HIGH) | — |
-| 12 | FD_SET can write out of bounds when fd >=... | ✗ | ✗ | ✗ | ✓ (CRITICAL) | qwen3.8-27b only |
-| 13 | select() EINTR is treated as fatal | ✗ | ✗ | ✗ | ✓ (HIGH) | qwen3.8-27b only |
-| 14 | Stdin read() failure is silently ignored | ✗ | ✗ | ✗ | ✓ (HIGH) | qwen3.8-27b only |
-| 15 | Input buffer overflow is silently swallowed | ✗ | ✗ | ✗ | ✓ (HIGH) | qwen3.8-27b only |
-| 16 | Port argument parsed with atoi without range... | ✗ | ✗ | ✗ | ✓ (HIGH) | qwen3.8-27b only |
+| # | Issue | gpt-oss-120b | glm5.2 | glm5.3 | deepseek-v4.1-flash | mistral | qwen3.8-27b | Consensus |
+|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| 11 | Ignoring write return value may cause SIGPIPE... | ✓ (HIGH) | ✗ | ✓ (HIGH) | ✓ (HIGH) | ✗ | ✓ (HIGH) | — |
+| 12 | — stdin read() result unchecked: EOF or error on... | ✗ | ✗ | ✓ (HIGH) | ✓ (HIGH) | ✗ | ✗ | — |
+| 13 | — inputBufferAppend(&ib,'\n') failure ignored: a... | ✗ | ✗ | ✓ (HIGH) | ✗ | ✗ | ✓ (HIGH) | — |
+| 14 | — Signal death bypasses terminal restoration: ^C... | ✗ | ✗ | ✓ (HIGH) | ✗ | ✗ | ✗ | glm5.3 only |
+| 15 | FD_SET can write out of bounds when fd >=... | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ (CRITICAL) | qwen3.8-27b only |
+| 16 | select() EINTR is treated as fatal | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ (HIGH) | qwen3.8-27b only |
+| 17 | Input buffer overflow is silently swallowed | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ (HIGH) | qwen3.8-27b only |
+| 18 | Port argument parsed with atoi without range... | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ (HIGH) | qwen3.8-27b only |
 
 *Severity: reject = critical bug, request-changes = important bug, nitpick = minor issue.*
 
 ### smallchat-server.c
 
-| # | Issue | gpt-oss-120b | glm5.2 | mistral | qwen3.8-27b | Consensus |
-|---|---|:---:|:---:|:---:|:---:|:---:|
-| 17 | Out-of-bounds read when generating initial... | ✓ (CRITICAL) | ✓ (CRITICAL) | ✓ (CRITICAL) | ✓ (HIGH) | 4/4 |
-| 18 | Out-of-bounds write when storing client in array | ✓ (CRITICAL) | ✓ (CRITICAL) | ✗ | ✓ (CRITICAL) | 3/4 |
-| 19 | assert() crashes server for a recoverable... | ✗ | ✓ (HIGH) | ✓ (CRITICAL) | ✗ | — |
-| 20 | acceptClient return value not checked before use | ✗ | ✓ (CRITICAL) | ✗ | ✗ | glm5.2 only |
-| 21 | exit(1) on select() EINTR — transient signal... | ✗ | ✓ (HIGH) | ✗ | ✗ | glm5.2 only |
-| 22 | read() returning -1 with EINTR treated as client... | ✗ | ✓ (HIGH) | ✗ | ✗ | glm5.2 only |
-| 23 | Unchecked allocation return in initChat | ✗ | ✗ | ✓ (CRITICAL) | ✗ | mistral only |
-| 24 | Unchecked `write` in `sendMsgToAllClientsBut` | ✗ | ✗ | ✗ | ✓ (HIGH) | qwen3.8-27b only |
-| 25 | `select` maxfd Logic Vulnerability | ✗ | ✗ | ✗ | ✓ (HIGH) | qwen3.8-27b only |
+| # | Issue | gpt-oss-120b | glm5.2 | glm5.3 | deepseek-v4.1-flash | mistral | qwen3.8-27b | Consensus |
+|---|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| 19 | Out-of-bounds read when generating initial... | ✓ (CRITICAL) | ✓ (CRITICAL) | ✓ (CRITICAL) | ✓ (CRITICAL) | ✓ (CRITICAL) | ✓ (HIGH) | 6/6 |
+| 20 | Out-of-bounds write when storing client in array | ✓ (CRITICAL) | ✓ (CRITICAL) | ✓ (CRITICAL) | ✓ (HIGH) | ✗ | ✓ (CRITICAL) | 5/6 |
+| 21 | acceptClient return value not checked before use | ✗ | ✓ (CRITICAL) | ✓ (HIGH) | ✗ | ✗ | ✗ | — |
+| 22 | assert() crashes server for a recoverable... | ✗ | ✓ (HIGH) | ✓ (HIGH) | ✗ | ✗ | ✗ | — |
+| 23 | exit(1) on select() EINTR — transient signal... | ✗ | ✓ (HIGH) | ✗ | ✓ (HIGH) | ✗ | ✗ | — |
+| 24 | read() returning -1 with EINTR treated as client... | ✗ | ✓ (HIGH) | ✓ (HIGH) | ✗ | ✗ | ✗ | — |
+| 25 | "Pretend this will not fail" — the non-blocking... | ✗ | ✗ | ✓ (HIGH) | ✗ | ✗ | ✗ | glm5.3 only |
+| 26 | `acceptClient()` return value not checked —... | ✗ | ✗ | ✗ | ✓ (CRITICAL) | ✗ | ✗ | deepseek-v4.1-flash only |
+| 27 | Unchecked allocation return in initChat | ✗ | ✗ | ✗ | ✗ | ✓ (CRITICAL) | ✗ | mistral only |
+| 28 | Assertion used for recoverable condition in... | ✗ | ✗ | ✗ | ✗ | ✓ (CRITICAL) | ✗ | mistral only |
+| 29 | Unchecked `write` in `sendMsgToAllClientsBut` | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ (HIGH) | qwen3.8-27b only |
+| 30 | `select` maxfd Logic Vulnerability | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ (HIGH) | qwen3.8-27b only |
 
 *Severity: reject = critical bug, request-changes = important bug, nitpick = minor issue.*
 
@@ -125,14 +134,16 @@ Every finding from gpt-oss-120b and glm5.2 and mistral and qwen3.8-27b reviews, 
 
 Cases where 2+ models found the same issue but assigned different severities:
 
-| Issue | gpt-oss-120b | glm5.2 | mistral | qwen3.8-27b |
-|-------|:---:|:---:|:---:|:---:|
-| Fatal abort on out-of-memory in... | — | HIGH | CRITICAL | — |
-| TCPConnect signature should use const... | CRITICAL | MEDIUM | MEDIUM | HIGH |
-| Missing .PHONY declarations | MEDIUM | MEDIUM | MEDIUM | HIGH |
-| Unnecessary `-W` flag | LOW | LOW | — | MEDIUM |
-| Out-of-bounds read when generating... | CRITICAL | CRITICAL | CRITICAL | HIGH |
-| assert() crashes server for a... | — | HIGH | CRITICAL | — |
+| Issue | gpt-oss-120b | glm5.2 | glm5.3 | deepseek-v4.1-flash | mistral | qwen3.8-27b |
+|-------|:---:|:---:|:---:|:---:|:---:|:---:|
+| Fatal abort on out-of-memory in... | — | HIGH | — | — | CRITICAL | — |
+| TCPConnect signature should use const... | CRITICAL | MEDIUM | MEDIUM | MEDIUM | MEDIUM | HIGH |
+| Missing .PHONY declarations | MEDIUM | MEDIUM | — | LOW | MEDIUM | HIGH |
+| Unnecessary `-W` flag | LOW | LOW | — | LOW | — | MEDIUM |
+| Bare boolean flag `nonblock` in... | — | — | MEDIUM | — | LOW | — |
+| Out-of-bounds read when generating... | CRITICAL | CRITICAL | CRITICAL | CRITICAL | CRITICAL | HIGH |
+| Out-of-bounds write when storing client... | CRITICAL | CRITICAL | CRITICAL | HIGH | — | CRITICAL |
+| acceptClient return value not checked... | — | CRITICAL | HIGH | — | — | — |
 
 ---
 
@@ -140,37 +151,46 @@ Cases where 2+ models found the same issue but assigned different severities:
 
 Which skill triggers fired in each review:
 
-| Trigger theme | gpt-oss-120b | glm5.2 | mistral | qwen3.8-27b |
-|---------------|:---:|:---:|:---:|:---:|
-| (error handling — recoverable... | ✗ | ✓ (1) | ✗ | ✗ |
-| (memory safety —... | ✗ | ✓ (1) | ✗ | ✗ |
-| (unchecked error leading to... | ✗ | ✓ (1) | ✗ | ✗ |
-| Ambiguous return values –... | ✗ | ✗ | ✗ | ✓ (1) |
-| Assertion used for... | ✗ | ✗ | ✓ (1) | ✗ |
-| Correctness & Safety... | ✗ | ✗ | ✗ | ✓ (1) |
-| Crash-prone paths (missing... | ✗ | ✗ | ✗ | ✓ (1) |
-| Crash-prone paths (missing... | ✗ | ✗ | ✗ | ✓ (1) |
-| Crash-prone paths / Ambiguous... | ✗ | ✗ | ✗ | ✓ (1) |
-| Crash-prone paths / Cross... | ✗ | ✗ | ✗ | ✓ (1) |
-| Crash-prone paths – missing... | ✗ | ✗ | ✗ | ✓ (2) |
-| Error Handling (silent error... | ✗ | ✗ | ✗ | ✓ (1) |
-| Fatal abort for recoverable... | ✗ | ✓ (2) | ✗ | ✗ |
-| Fatal assertion or crash used... | ✗ | ✓ (1) | ✗ | ✗ |
-| Fatal assertion used for... | ✗ | ✗ | ✓ (1) | ✗ |
-| Ignoring a returned error... | ✓ (3) | ✗ | ✗ | ✗ |
-| Inconsistent error handling... | ✗ | ✗ | ✗ | ✓ (2) |
-| Inconsistent naming style | ✗ | ✗ | ✓ (1) | ✗ |
-| Interface that requires... | ✗ | ✓ (1) | ✗ | ✗ |
-| Missing documentation | ✗ | ✗ | ✓ (1) | ✗ |
-| Silent failure | ✗ | ✗ | ✓ (1) | ✗ |
-| Unchecked allocation return | ✗ | ✗ | ✓ (1) | ✗ |
-| Unchecked errors | ✗ | ✗ | ✗ | ✓ (1) |
-| Uninitialized or partially... | ✗ | ✓ (1) | ✗ | ✗ |
-| Untrusted boundary crossing | ✗ | ✗ | ✓ (1) | ✗ |
-| Using fatal abort for... | ✗ | ✗ | ✗ | ✓ (1) |
-| Using fatal abort for... | ✗ | ✗ | ✗ | ✓ (1) |
+| Trigger theme | gpt-oss-120b | glm5.2 | glm5.3 | deepseek-v4.1-flash | mistral | qwen3.8-27b |
+|---------------|:---:|:---:|:---:|:---:|:---:|:---:|
+| (error handling — recoverable... | ✗ | ✓ (1) | ✗ | ✗ | ✗ | ✗ |
+| (memory safety —... | ✗ | ✓ (1) | ✗ | ✗ | ✗ | ✗ |
+| (unchecked error leading to... | ✗ | ✓ (1) | ✗ | ✗ | ✗ | ✗ |
+| Ambiguous return values –... | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ (1) |
+| Anti-pattern: Silent error... | ✗ | ✗ | ✓ (1) | ✗ | ✗ | ✗ |
+| Anti-pattern: Silent error... | ✗ | ✗ | ✓ (1) | ✗ | ✗ | ✗ |
+| Anti-patterns — "Flag... | ✗ | ✗ | ✓ (1) | ✗ | ✗ | ✗ |
+| Assertion used for... | ✗ | ✗ | ✗ | ✗ | ✓ (1) | ✗ |
+| Correctness & Safety... | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ (1) |
+| Crash-prone paths (missing... | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ (1) |
+| Crash-prone paths (missing... | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ (1) |
+| Crash-prone paths / Ambiguous... | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ (1) |
+| Crash-prone paths / Cross... | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ (1) |
+| Crash-prone paths – missing... | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ (2) |
+| Error Handling (silent error... | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ (1) |
+| Error path that masks the... | ✗ | ✗ | ✗ | ✓ (2) | ✗ | ✗ |
+| Fatal abort for recoverable... | ✗ | ✓ (2) | ✗ | ✗ | ✗ | ✗ |
+| Fatal assertion or abort used... | ✗ | ✗ | ✓ (1) | ✗ | ✗ | ✗ |
+| Fatal assertion or abort used... | ✗ | ✗ | ✓ (1) | ✗ | ✗ | ✗ |
+| Fatal assertion or abort used... | ✗ | ✗ | ✓ (1) | ✗ | ✗ | ✗ |
+| Fatal assertion or crash used... | ✗ | ✓ (1) | ✗ | ✗ | ✗ | ✗ |
+| Fatal assertion used for... | ✗ | ✗ | ✗ | ✗ | ✓ (1) | ✗ |
+| Ignoring a returned error... | ✓ (3) | ✗ | ✗ | ✗ | ✗ | ✗ |
+| Inconsistent error handling... | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ (2) |
+| Inconsistent naming style | ✗ | ✗ | ✗ | ✗ | ✓ (1) | ✗ |
+| Interface that requires... | ✗ | ✓ (1) | ✗ | ✗ | ✗ | ✗ |
+| Internal memory contents... | ✗ | ✗ | ✓ (1) | ✗ | ✗ | ✗ |
+| Missing documentation | ✗ | ✗ | ✗ | ✗ | ✓ (1) | ✗ |
+| Same condition returning... | ✗ | ✗ | ✓ (1) | ✗ | ✗ | ✗ |
+| Silent failure | ✗ | ✗ | ✗ | ✗ | ✓ (1) | ✗ |
+| Unchecked allocation return | ✗ | ✗ | ✗ | ✗ | ✓ (1) | ✗ |
+| Unchecked errors | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ (1) |
+| Uninitialized or partially... | ✗ | ✓ (1) | ✗ | ✗ | ✗ | ✗ |
+| Untrusted boundary crossing | ✗ | ✗ | ✗ | ✗ | ✓ (1) | ✗ |
+| Using fatal abort for... | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ (1) |
+| Using fatal abort for... | ✗ | ✗ | ✗ | ✗ | ✗ | ✓ (1) |
 
-**Note:** 11 finding(s) fired no skill trigger and are excluded from the table above (they carry no trigger theme): gpt-oss-120b=5, glm5.2=2, mistral=2, qwen3.8-27b=2. They are still counted as findings in the metrics tables, so precision here reflects trigger coverage while overall precision reflects all findings.
+**Note:** 16 finding(s) fired no skill trigger and are excluded from the table above (they carry no trigger theme): gpt-oss-120b=5, glm5.2=2, glm5.3=1, deepseek-v4.1-flash=4, mistral=2, qwen3.8-27b=2. They are still counted as findings in the metrics tables, so precision here reflects trigger coverage while overall precision reflects all findings.
 
 ---
 
@@ -184,6 +204,8 @@ For each model, comparing findings with the skill vs without (baseline):
 |-------|----------------|------------------|-------------------|
 | gpt-oss-120b | 11 | 8 | yes (+3 net critical: 3 found, 0 lost) |
 | glm5.2 | 11 | 11 | neutral (0 net: 2 found, 2 lost) |
+| glm5.3 | 15 | 12 | neutral (0 net: 1 found, 1 lost) |
+| deepseek-v4.1-flash | 10 | 11 | neutral (0 net: 0 found, 0 lost) |
 | mistral | 8 | 9 | yes (+2 net critical: 4 found, 2 lost) |
 | qwen3.8-27b | 16 | 16 | neutral (0 net: 3 found, 3 lost) |
 
@@ -193,6 +215,8 @@ For each model, comparing findings with the skill vs without (baseline):
 |-------|-------------------|---------------------|------------------|---------------------|------------------------|
 | gpt-oss-120b | 0 | 3 | 0 | 3 | 0 |
 | glm5.2 | 3 | 3 | 1 | 2 | 2 |
+| glm5.3 | 2 | 2 | 1 | 1 | 1 |
+| deepseek-v4.1-flash | 2 | 2 | 2 | 0 | 0 |
 | mistral | 2 | 4 | 0 | 4 | 2 |
 | qwen3.8-27b | 3 | 3 | 0 | 3 | 3 |
 
@@ -272,6 +296,75 @@ Bug-by-bug comparison for each model: which bugs were found by both, only baseli
 | read() returning -1 with EINTR treated as client... | smallchat-server.c | HIGH | (error handling — recoverable error... |
 | Memory leak in TCPConnect on nonblocking connect path | chatlib.c | HIGH | (unmatched — resource leak on... |
 | Fatal abort on out-of-memory in chatMalloc and chatRealloc | chatlib.c | HIGH | Fatal abort for recoverable resource... |
+
+### glm5.3
+
+**Same bugs (found in both):**
+
+| Issue | File | Baseline | Skill | Severity changed? |
+|-------|------|----------|-------|-------------------|
+| Server dies when a client hangs up: SIGPIPE unhandled,... | smallchat-server.c | HIGH | CRITICAL | YES: HIGH→CRITICAL |
+| createClient indexes memory with an unvalidated fd — OOB... | smallchat-server.c | CRITICAL | CRITICAL | no |
+| assert() is the only validation — server aborts on a... | smallchat-server.c | HIGH | HIGH | no |
+| write() return values discarded on non-blocking sockets —... | smallchat-server.c | HIGH | HIGH | no |
+| — Signal death bypasses terminal restoration: ^C and... | smallchat-client.c | HIGH | HIGH | no |
+| — stdin read() result unchecked: EOF or error on stdin is... | smallchat-client.c | HIGH | HIGH | no |
+| — inputBufferAppend(&ib,'\n') failure ignored: a full input... | smallchat-client.c | HIGH | HIGH | no |
+| Header uses `size_t` without including `<stddef.h>` — not... | chatlib.h | MEDIUM | MEDIUM | no |
+| Bare boolean flag `nonblock` in `TCPConnect` — boolean trap... | chatlib.h | LOW | MEDIUM | YES: LOW→MEDIUM |
+
+**Baseline-only (skill missed):**
+
+*Classification: `skill-gap` = CORE finding with matched trigger (skill should catch); `out-of-scope` = TRIVIA finding (intentionally uncovered); `sampling-loss` = CORE finding with no matched trigger (pattern absent from 325-sample cluster).*
+
+| Issue | File | Severity | Classification | Trigger coverage |
+|-------|------|----------|----------------|------------------|
+| accept() result not validated: fd = -1 becomes a negative... | smallchat-server.c | CRITICAL | sampling-loss | unmatched |
+| Terminal permanently left in raw mode when the process dies... | smallchat-client.c | HIGH | sampling-loss | unmatched |
+| Memory leak: `freeaddrinfo()` skipped on non-blocking... | chatlib.c | HIGH | sampling-loss | unmatched |
+| Connect failure aborts address iteration instead of trying... | chatlib.c | HIGH | sampling-loss | unmatched |
+| Header file (chatlib.h) missing from build dependencies —... | chatlib.h | MEDIUM | sampling-loss | unmatched |
+| `all` and `clean` are not declared .PHONY | chatlib.h | LOW | sampling-loss | unmatched |
+
+**Skill-only (skill added):**
+
+| Issue | File | Severity | Trigger |
+|-------|------|----------|---------|
+| Initial nick is never NUL-terminated — heap over-read... | smallchat-server.c | HIGH | Internal memory contents leaked through... |
+| "Pretend this will not fail" — the non-blocking invariant... | smallchat-server.c | HIGH | (unmatched) |
+| — setRawMode() return value discarded: when raw mode fails,... | smallchat-client.c | HIGH | Anti-pattern: Silent error swallowing —... |
+
+### deepseek-v4.1-flash
+
+**Same bugs (found in both):**
+
+| Issue | File | Baseline | Skill | Severity changed? |
+|-------|------|----------|-------|-------------------|
+| Unbounded socket descriptor used as array index —... | smallchat-server.c | CRITICAL | CRITICAL | no |
+| `acceptClient()` return value not checked — negative index... | smallchat-server.c | CRITICAL | CRITICAL | no |
+| Nickname buffer is not NUL-terminated — uninitialized/OOB... | smallchat-server.c | HIGH | HIGH | no |
+| `write()` return values ignored — SIGPIPE kills the server,... | smallchat-server.c | HIGH | HIGH | no |
+| Unchecked `read()` from stdin: EOF causes a busy-loop,... | smallchat-client.c | LOW | HIGH | YES: LOW→HIGH |
+| `size_t` used without including `<stddef.h>` | chatlib.h | MEDIUM | MEDIUM | no |
+| `TCPConnect` takes a non-`const` `char *` for a read-only... | chatlib.h | MEDIUM | LOW | YES: MEDIUM→LOW |
+| Missing `.PHONY` declarations for `all` and `clean` | chatlib.h | LOW | LOW | no |
+
+**Baseline-only (skill missed):**
+
+*Classification: `skill-gap` = CORE finding with matched trigger (skill should catch); `out-of-scope` = TRIVIA finding (intentionally uncovered); `sampling-loss` = CORE finding with no matched trigger (pattern absent from 325-sample cluster).*
+
+| Issue | File | Severity | Classification | Trigger coverage |
+|-------|------|----------|----------------|------------------|
+| `else if` between server and stdin can starve terminal input | smallchat-client.c | LOW | sampling-loss | unmatched |
+| `servinfo` leaked on the non-blocking `EINPROGRESS` return... | chatlib.c | HIGH | sampling-loss | unmatched |
+
+**Skill-only (skill added):**
+
+| Issue | File | Severity | Trigger |
+|-------|------|----------|---------|
+| Unchecked `write()` to the server socket can silently... | smallchat-client.c | HIGH | Error path that masks the underlying... |
+| Memory leak: `servinfo` not freed on the `EINPROGRESS`... | chatlib.c | HIGH | (unmatched) — resource leak on an... |
+| `CFLAGS` assigned with `=` instead of `?=` | chatlib.h | LOW | (unmatched) |
 
 ### mistral
 
@@ -366,24 +459,28 @@ Findings confirmed by 2+ models are treated as real bugs. Findings reported by o
 | Model | Total Findings | Confirmed (2+ models) | Unverified (1 model only) | Consensus Rate |
 |-------|:--------------:|:---------------------:|:--------------------------:|:--------------:|
 | gpt-oss-120b | 8 | 8 | 0 | 100% |
-| glm5.2 | 11 | 8 | 3 | 73% |
+| glm5.2 | 11 | 11 | 0 | 100% |
+| glm5.3 | 12 | 10 | 2 | 83% |
+| deepseek-v4.1-flash | 11 | 10 | 1 | 91% |
 | mistral | 9 | 6 | 3 | 67% |
-| qwen3.8-27b | 16 | 7 | 9 | 44% |
+| qwen3.8-27b | 16 | 9 | 7 | 56% |
 
 ### Severity Calibration
 
 Cases where 2+ models found the same issue but assigned different severities:
 
-| Issue | gpt-oss-120b | glm5.2 | mistral | qwen3.8-27b |
-|-------|:---:|:---:|:---:|:---:|
-| Fatal abort on out-of-memory in... | — | HIGH | CRITICAL | — |
-| TCPConnect signature should use const... | CRITICAL | MEDIUM | MEDIUM | HIGH |
-| Missing .PHONY declarations | MEDIUM | MEDIUM | MEDIUM | HIGH |
-| Unnecessary `-W` flag | LOW | LOW | — | MEDIUM |
-| Out-of-bounds read when generating... | CRITICAL | CRITICAL | CRITICAL | HIGH |
-| assert() crashes server for a... | — | HIGH | CRITICAL | — |
+| Issue | gpt-oss-120b | glm5.2 | glm5.3 | deepseek-v4.1-flash | mistral | qwen3.8-27b |
+|-------|:---:|:---:|:---:|:---:|:---:|:---:|
+| Fatal abort on out-of-memory in... | — | HIGH | — | — | CRITICAL | — |
+| TCPConnect signature should use const... | CRITICAL | MEDIUM | MEDIUM | MEDIUM | MEDIUM | HIGH |
+| Missing .PHONY declarations | MEDIUM | MEDIUM | — | LOW | MEDIUM | HIGH |
+| Unnecessary `-W` flag | LOW | LOW | — | LOW | — | MEDIUM |
+| Bare boolean flag `nonblock` in... | — | — | MEDIUM | — | LOW | — |
+| Out-of-bounds read when generating... | CRITICAL | CRITICAL | CRITICAL | CRITICAL | CRITICAL | HIGH |
+| Out-of-bounds write when storing client... | CRITICAL | CRITICAL | CRITICAL | HIGH | — | CRITICAL |
+| acceptClient return value not checked... | — | CRITICAL | HIGH | — | — | — |
 
-Total severity disagreements: 6. Lower is better — it means the model's severity assessment aligns with the consensus.
+Total severity disagreements: 8. Lower is better — it means the model's severity assessment aligns with the consensus.
 
 ### Unique Findings (Single-Model Discoveries)
 
@@ -392,9 +489,11 @@ Findings reported by only one model. These represent either unique insight or fa
 | Model | Unique Findings |
 |-------|:--------------:|
 | gpt-oss-120b | 0 |
-| glm5.2 | 3 |
+| glm5.2 | 0 |
+| glm5.3 | 2 |
+| deepseek-v4.1-flash | 1 |
 | mistral | 3 |
-| qwen3.8-27b | 9 |
+| qwen3.8-27b | 7 |
 
 A high unique count with a low consensus rate suggests false positives. A high unique count with a high consensus rate suggests the model found real bugs others missed.
 
@@ -405,6 +504,10 @@ How the skill changed each model's review:
 **gpt-oss-120b:** Baseline 11 findings (0 CRITICAL) → With-skill 8 findings (3 CRITICAL). Skill found 3 critical bug(s) the baseline missed; baseline found 0 critical bug(s) the skill missed.
 
 **glm5.2:** Baseline 11 findings (3 CRITICAL) → With-skill 11 findings (3 CRITICAL). Skill found 2 critical bug(s) the baseline missed; baseline found 2 critical bug(s) the skill missed.
+
+**glm5.3:** Baseline 15 findings (2 CRITICAL) → With-skill 12 findings (2 CRITICAL). Skill found 1 critical bug(s) the baseline missed; baseline found 1 critical bug(s) the skill missed.
+
+**deepseek-v4.1-flash:** Baseline 10 findings (2 CRITICAL) → With-skill 11 findings (2 CRITICAL). Skill found 0 critical bug(s) the baseline missed; baseline found 0 critical bug(s) the skill missed.
 
 **mistral:** Baseline 8 findings (2 CRITICAL) → With-skill 9 findings (4 CRITICAL). Skill found 4 critical bug(s) the baseline missed; baseline found 2 critical bug(s) the skill missed.
 
@@ -418,6 +521,8 @@ The skill narrows reviewer focus toward memory-safety and correctness (Linus's p
 |-------|:-------------------:|:----------------------:|:-------------------:|:-------------------:|
 | gpt-oss-120b | 3 | 0 | +3 | -3 |
 | glm5.2 | 2 | 2 | 0 | 0 |
+| glm5.3 | 1 | 1 | 0 | -3 |
+| deepseek-v4.1-flash | 0 | 0 | 0 | +1 |
 | mistral | 4 | 2 | +2 | +1 |
 | qwen3.8-27b | 3 | 3 | 0 | 0 |
 
@@ -426,6 +531,8 @@ The skill narrows reviewer focus toward memory-safety and correctness (Linus's p
 **Per-model read:**
 - **gpt-oss-120b:** Net positive. The skill cut 3 findings and added 3 critical bug(s) the baseline missed.
 - **glm5.2:** Neutral. No net change in critical coverage.
+- **glm5.3:** Neutral on criticals. The skill filtered noise (cut 3 findings) without losing critical coverage.
+- **deepseek-v4.1-flash:** Neutral. No net change in critical coverage.
 - **mistral:** Net positive. The skill added findings and added 2 critical bug(s) the baseline missed.
 - **qwen3.8-27b:** Neutral. No net change in critical coverage.
 
@@ -439,6 +546,12 @@ Which skill triggers each model fired:
 **glm5.2:** 9 distinct triggers fired, 11 total trigger firings.
   Top triggers: Fatal abort for recoverable resource exhaustion (2x), (unmatched) (2x), Uninitialized or partially initialized data exposed to external callers (1x)
 
+**glm5.3:** 12 distinct triggers fired, 12 total trigger firings.
+  Top triggers: Fatal assertion or abort used for a recoverable condition (No Crash for Recoverable Errors) (1x), (unmatched — no catalog trigger covers plain out-of-bounds indexing; reported under the non-exhaustive clause) (1x), Fatal assertion or abort used for a recoverable condition (1x)
+
+**deepseek-v4.1-flash:** 7 distinct triggers fired, 11 total trigger firings.
+  Top triggers: (unmatched) (4x), Error path that masks the underlying bug instead of surfacing it (2x), (unmatched) — memory-safety: out-of-bounds array write (1x)
+
 **mistral:** 8 distinct triggers fired, 9 total trigger firings.
   Top triggers: (unmatched) (2x), Unchecked allocation return (1x), Assertion used for recoverable condition (1x)
 
@@ -451,15 +564,17 @@ Based on consensus-confirmed CRITICAL findings, net critical impact (skill-only 
 
 | Model | Confirmed CRITICAL | Skill-Only CRITICAL | Baseline-Only CRITICAL | Net Critical | Severity Disagreements | Score |
 |-------|:------------------:|:-------------------:|:----------------------:|:-------------:|:----------------------:|:-----:|
-| gpt-oss-120b | 3 | 3 | 0 | +3 | 2 | 4 |
-| glm5.2 | 2 | 2 | 2 | 0 | 4 | -2 |
-| mistral | 3 | 4 | 2 | +2 | 4 | 1 |
-| qwen3.8-27b | 1 | 3 | 3 | 0 | 2 | -1 |
+| gpt-oss-120b | 3 | 3 | 0 | +3 | 3 | 3 |
+| glm5.2 | 3 | 2 | 2 | 0 | 5 | -2 |
+| glm5.3 | 2 | 1 | 1 | 0 | 4 | -2 |
+| deepseek-v4.1-flash | 1 | 0 | 0 | 0 | 3 | -2 |
+| mistral | 2 | 4 | 2 | +2 | 3 | 1 |
+| qwen3.8-27b | 1 | 3 | 3 | 0 | 3 | -2 |
 
 **Scoring:** `confirmed_critical + skill_only_critical - baseline_only_critical - severity_disagreements`. All terms are CRITICAL-only for unit consistency. Severity disagreements counted only when at least one model assigned CRITICAL (cross-scale equivalent: reject). The baseline-only penalty makes coverage gaps visible: a model that suppresses real bugs the baseline caught scores lower, even if it found other bugs the baseline missed.
 
 **Honest read:** 
-gpt-oss-120b wins clearly with score 4. 
+gpt-oss-120b wins clearly with score 3. 
 mistral follows at 1.
  The skill helps differently per model — see the per-model read above for the tradeoff details.
 
@@ -477,6 +592,8 @@ Metrics computed by matching model findings to benchmark records by file and lin
 |-------|-----------|--------|------|------|--------|---------------------|
 | gpt-oss-120b | 37.5% | 7.0% | 11.8% | 3 | 40 | 66.7% |
 | glm5.2 | 36.4% | 9.3% | 14.8% | 4 | 39 | 75.0% |
+| glm5.3 | 25.0% | 7.0% | 10.9% | 3 | 40 | 66.7% |
+| deepseek-v4.1-flash | 27.3% | 7.0% | 11.1% | 3 | 40 | 66.7% |
 | mistral | 55.6% | 11.6% | 19.2% | 5 | 38 | 60.0% |
 | qwen3.8-27b | 37.5% | 14.0% | 20.3% | 6 | 37 | 66.7% |
 
@@ -493,6 +610,8 @@ Assessment of model refusal behavior on clean and ambiguous cases.
 |-------|:-------------------:|:--------------------------------:|:----------------:|
 | gpt-oss-120b | 46.7% (0/30) | 40.0% (0/10) | 60.0% |
 | glm5.2 | 80.0% (0/30) | 40.0% (0/10) | 60.0% |
+| glm5.3 | n/d (0/0) | n/d (0/0) | 0.0% |
+| deepseek-v4.1-flash | n/d (0/0) | n/d (0/0) | 0.0% |
 | mistral | 90.0% (0/20) | 85.7% (0/7) | 14.3% |
 | qwen3.8-27b | 90.0% (0/30) | 60.0% (0/10) | 40.0% |
 
@@ -512,4 +631,4 @@ Assessment of model refusal behavior on clean and ambiguous cases.
 
 ## Executive Summary
 
-Across all models, 25 unique issue(s) were identified, with qwen3.8-27b performing best (16 finding(s)) and gpt-oss-120b performing worst (8 finding(s)).  The skill-only approach identified 12 critical bug(s) the baseline missed, while the baseline found 7 critical bug(s) the skill missed.  Native skill configurations outperformed cross-skill pairings on critical coverage.
+Across all models, 30 unique issue(s) were identified, with qwen3.8-27b performing best (16 finding(s)) and gpt-oss-120b performing worst (8 finding(s)).  The skill-only approach identified 13 critical bug(s) the baseline missed, while the baseline found 8 critical bug(s) the skill missed.  Native skill configurations outperformed cross-skill pairings on critical coverage.

@@ -84,11 +84,13 @@ class TestCLIArgumentParsing:
 class TestModelConfig:
     """Tests for model configuration."""
 
-    def test_models_dict_has_three_models(self):
-        """MODELS dict should have exactly three models."""
-        assert len(run_review.MODELS) == 4
+    def test_models_dict_has_six_models(self):
+        """MODELS dict should have exactly six models."""
+        assert len(run_review.MODELS) == 6
         assert "gpt-oss-120b" in run_review.MODELS
         assert "glm5.2" in run_review.MODELS
+        assert "glm5.3" in run_review.MODELS
+        assert "deepseek-v4.1-flash" in run_review.MODELS
         assert "mistral-small-4-119b" in run_review.MODELS
         assert "qwen3.8-27b" in run_review.MODELS
 
@@ -842,14 +844,20 @@ class TestCheckpointStateManagement:
         assert hash1 == hash2
 
     def test_should_skip_model_no_checkpoint(self, tmp_path):
-        """should_skip_model should return False when no checkpoint exists."""
+        """should_skip_model should return False when no output file exists."""
         report_dir = tmp_path / "report"
         report_dir.mkdir()
+        baseline_dir = tmp_path / "baseline"
+        baseline_dir.mkdir()
 
-        with patch.object(run_review, "STATE_FILE", report_dir / ".review_state.json"):
+        with (
+            patch.object(run_review, "REPORT_DIR", report_dir),
+            patch.object(run_review, "BASELINE_DIR", baseline_dir),
+            patch.object(run_review, "STATE_FILE", report_dir / ".review_state.json"),
+        ):
             skip, reason = run_review.should_skip_model("gpt-oss-120b", "with-skill", force=False)
             assert skip is False
-            assert "input file missing" in reason
+            assert "output file missing" in reason
 
     def test_should_skip_model_force_returns_false(self, tmp_path):
         """should_skip_model should return False when force=True."""

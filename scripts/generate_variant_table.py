@@ -56,6 +56,8 @@ def skill_table() -> str:
         notes = {
             "gpt-oss-120b": "Balanced, recommended default",
             "glm5.2": "Reasoning model, most thorough",
+            "glm5.3": "Reasoning model, large context",
+            "deepseek-v4.1-flash": "Fast, flash variant",
             "mistral-small-4-119b": "Fastest, YAML formatted",
             "qwen3.8-27b": "Balanced, practical",
         }

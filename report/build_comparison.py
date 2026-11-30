@@ -42,6 +42,12 @@ from torvalds_skill.severity import SEVERITY_MAP  # noqa: E402
 MODELS = [
     ("gpt-oss-120b", "review-gpt-oss-120b.md", "baseline/review-baseline-gpt-oss-120b.md"),
     ("glm5.2", "review-glm5.2.md", "baseline/review-baseline-glm5.2.md"),
+    ("glm5.3", "review-glm5.3.md", "baseline/review-baseline-glm5.3.md"),
+    (
+        "deepseek-v4.1-flash",
+        "review-deepseek-v4.1-flash.md",
+        "baseline/review-baseline-deepseek-v4.1-flash.md",
+    ),
     (
         "mistral",
         "review-mistral-small-4-119b.md",

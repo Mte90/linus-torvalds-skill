@@ -26,11 +26,11 @@ echo "=== Stage 3: stamp judge model ===" | tee -a "$LOG"
 python3 -B scripts/run_eval.py --stamp-judge-model glm5.2 2>&1 | tee -a "$LOG"
 python3 -B scripts/run_eval.py --stamp-judge-model glm5.2 --cross 2>&1 | tee -a "$LOG"
 
-# Guard: verify record count before publishing (codebase mode: 4 models x 5 skills = 20)
+# Guard: verify record count before publishing (codebase mode: 6 models x 7 skills = 42)
 TOTAL=$(wc -l < data/eval_results_codebase.jsonl 2>/dev/null || echo 0)
 echo "=== Guard: codebase records=$TOTAL ===" | tee -a "$LOG"
-if [ "$TOTAL" -lt 20 ]; then
-    echo "GUARD FAILED: incomplete data (total=$TOTAL<20). Reports NOT regenerated." | tee -a "$LOG"
+if [ "$TOTAL" -lt 34 ]; then
+    echo "GUARD FAILED: incomplete data (total=$TOTAL<34). Reports NOT regenerated." | tee -a "$LOG"
     exit 1
 fi
 

@@ -148,7 +148,8 @@ def call_llm(
     Uses unified cache with key = SHA(stage + model + prompt + params).
     Cache bypass: set CACHE_ENABLED=0 env var.
 
-    Thinking is hardcoded on — no per-model exceptions.
+    Thinking defaults on but can be disabled per-model via
+    profile.enable_thinking (e.g. Mistral).
     """
     from torvalds_skill.profiles import get_profile
 
@@ -181,9 +182,17 @@ def call_llm(
         "max_tokens": max_tokens,
         "stream": True,
     }
-    # Thinking is hardcoded on — no per-model exceptions.
-    payload["chat_template_kwargs"] = {"enable_thinking": True}
-    payload["enable_thinking"] = True
+    # Thinking enabled unless the profile explicitly disables it.
+    # Some reasoning models (Mistral) exhaust the token budget on
+    # reasoning_content and emit zero content; reasoning_effort caps the
+    # reasoning phase so content still fits in max_tokens.
+    use_thinking = getattr(profile, "enable_thinking", True)
+    reasoning_effort = getattr(profile, "reasoning_effort", None)
+    if reasoning_effort:
+        payload["reasoning_effort"] = reasoning_effort
+    else:
+        payload["chat_template_kwargs"] = {"enable_thinking": use_thinking}
+        payload["enable_thinking"] = use_thinking
     body = json.dumps(payload).encode("utf-8")
     read_timeout = getattr(project_config, "READ_TIMEOUT", 120) if project_config else 120
 

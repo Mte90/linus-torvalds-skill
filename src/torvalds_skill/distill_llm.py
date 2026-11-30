@@ -365,9 +365,16 @@ def _call_llm(
             "max_tokens": call_profile.max_tokens,
             "stream": True,
         }
-        # Thinking is hardcoded on for every model — no per-model exceptions.
-        payload["chat_template_kwargs"] = {"enable_thinking": True}
-        payload["enable_thinking"] = True
+        # Thinking defaults on; can be disabled per-model via profile.
+        # reasoning_effort caps the reasoning phase for models where thinking
+        # would otherwise exhaust the token budget (Mistral).
+        use_thinking = getattr(call_profile, "enable_thinking", True)
+        reasoning_effort = getattr(call_profile, "reasoning_effort", None)
+        if reasoning_effort:
+            payload["reasoning_effort"] = reasoning_effort
+        else:
+            payload["chat_template_kwargs"] = {"enable_thinking": use_thinking}
+            payload["enable_thinking"] = use_thinking
         if is_reasoning:
             payload["max_tokens"] = call_profile.review_max_tokens or call_profile.max_tokens
         # Caller can override max_tokens (e.g., soul generation needs more

@@ -41,6 +41,7 @@ from llm_review import _WallClockTimeout, call_llm  # noqa: E402
 from torvalds_skill import config as project_config  # noqa: E402
 from torvalds_skill.matching import match_finding_to_bug  # noqa: E402
 from torvalds_skill.profiles import get_profile  # noqa: E402
+from torvalds_skill.skill_paths import all_models, skill_path  # noqa: E402
 
 # Configuration
 ROOT = Path(__file__).resolve().parent.parent
@@ -55,13 +56,7 @@ SMALLCHAT_FILES = [
 ]
 
 # Data-driven model configuration (same as run_review.py)
-SKILL_DIR = ROOT / "linus-torvalds-skill"
-MODELS = {
-    "gpt-oss-120b": SKILL_DIR / "SKILL.md",
-    "glm5.2": SKILL_DIR / "SKILL-GLM.md",
-    "mistral-small-4-119b": SKILL_DIR / "SKILL-Mistral.md",
-    "qwen3.8-27b": SKILL_DIR / "SKILL-Qwen.md",
-}
+MODELS = {model: skill_path(model) for model in all_models()}
 
 JUDGE_PROMPT = """You are a code review quality assessor. Evaluate a finding against ground-truth bugs using a 4-axis rubric.
 
@@ -151,47 +146,27 @@ def _ensure_smallchat() -> None:
     )
 
 
-def _read_smallchat_sources() -> str:
-    """Read and concatenate all smallchat source files into a sources block.
+def _read_smallchat_source(src: str) -> str:
+    """Read and number one smallchat source file into a source block.
 
     Each line carries its absolute number in the left margin: the prompt asks for
     ``Location: file:line``, and without a numbered listing the reviewer has no way to
     produce a real line, so findings arrive with ``line: null`` and never match ground truth.
     """
-    parts = []
-    for src in SMALLCHAT_FILES:
-        path = SMALLCHAT_TARGET / src
-        content = path.read_text() if path.exists() else f"(file not found: {src})"
-        numbered = "\n".join(
-            f"{number:4d}| {text}" for number, text in enumerate(content.splitlines(), 1)
-        )
-        parts.append(f"== SOURCE: {src} ==\n{numbered}\n")
-    return "\n".join(parts)
+    path = SMALLCHAT_TARGET / src
+    content = path.read_text() if path.exists() else f"(file not found: {src})"
+    numbered = "\n".join(
+        f"{number:4d}| {text}" for number, text in enumerate(content.splitlines(), 1)
+    )
+    return f"== SOURCE: {src} ==\n{numbered}\n"
 
 
-def build_codebase_prompt(skill_text: str | None) -> str:
-    """Build a full-codebase review prompt (antirez/smallchat).
+def _read_smallchat_sources() -> str:
+    """Read and concatenate all smallchat source files into a sources block."""
+    return "\n".join(_read_smallchat_source(src) for src in SMALLCHAT_FILES)
 
-    Args:
-        skill_text: Torvalds skill text to apply. If None, baseline mode (no skill block).
 
-    Returns:
-        Prompt string for LLM (contains no ground-truth bug information)
-    """
-    sources_block = _read_smallchat_sources()
-
-    parts = [
-        "You are a code reviewer applying the Linus Torvalds reviewer skill to a real codebase.",
-        "\nDo NOT use any tools. Do NOT read any files. Everything you need is inlined below.",
-    ]
-
-    if skill_text is not None:
-        parts.append("\n== SKILL ==")
-        parts.append(skill_text)
-
-    parts.append(f"\n{sources_block}")
-    parts.append(
-        """
+_REVIEW_TASK_BLOCK = """
 ## Task
 
 Review the codebase above using the Torvalds skill. Find bugs, security issues, memory safety problems, and code quality issues.
@@ -239,7 +214,44 @@ Merge rule: If a file has any Pass-1 findings, ALL Pass-2 findings for that file
 
 Write your review to stdout.
 """
-    )
+
+
+def _codebase_prompt_header(skill_text: str | None) -> list[str]:
+    """Shared prompt header: role, tool ban, and optional skill block."""
+    parts = [
+        "You are a code reviewer applying the Linus Torvalds reviewer skill to a real codebase.",
+        "\nDo NOT use any tools. Do NOT read any files. Everything you need is inlined below.",
+    ]
+    if skill_text is not None:
+        parts.append("\n== SKILL ==")
+        parts.append(skill_text)
+    return parts
+
+
+def build_codebase_prompt(skill_text: str | None) -> str:
+    """Build a full-codebase review prompt (antirez/smallchat).
+
+    Args:
+        skill_text: Torvalds skill text to apply. If None, baseline mode (no skill block).
+
+    Returns:
+        Prompt string for LLM (contains no ground-truth bug information)
+    """
+    parts = _codebase_prompt_header(skill_text)
+    parts.append(f"\n{_read_smallchat_sources()}")
+    parts.append(_REVIEW_TASK_BLOCK)
+    return "".join(parts)
+
+
+def _build_codebase_chunk_prompt(skill_text: str | None, src: str) -> str:
+    """Build a single-source-file chunk prompt for the chunked review fallback.
+
+    Mirrors build_codebase_prompt but inlines only one source file, so models that
+    overflow on the full ~85K single-call prompt can review each file separately.
+    """
+    parts = _codebase_prompt_header(skill_text)
+    parts.append(f"\n{_read_smallchat_source(src)}")
+    parts.append(_REVIEW_TASK_BLOCK)
     return "".join(parts)
 
 
@@ -257,6 +269,38 @@ def load_benchmark_bugs() -> list[dict]:
             if line:
                 bugs.append(json.loads(line))
     return bugs
+
+
+def _run_chunked_review(model: str, skill_text: str | None, timeout: int) -> str | None:
+    """Chunked fallback for models whose reasoning overflows on the full single-call prompt.
+
+    Reviews each smallchat source file in its own call and concatenates the responses.
+    parse_findings_from_review is location-aware, so a concatenated multi-file review
+    parses identically to a single-call review.
+    """
+    chunk_responses: list[str] = []
+    for src in SMALLCHAT_FILES:
+        chunk_prompt = _build_codebase_chunk_prompt(skill_text, src)
+        chunk_response: str | None = None
+        for attempt in range(2):
+            try:
+                chunk_response = call_llm(model, chunk_prompt, timeout=timeout)
+                if chunk_response.strip():
+                    break
+                chunk_response = None
+            except Exception as e:
+                print(
+                    f"warning: chunk {src} failed (attempt {attempt + 1}) for {model}: {e}",
+                    file=sys.stderr,
+                )
+                chunk_response = None
+        if chunk_response and chunk_response.strip():
+            chunk_responses.append(chunk_response)
+        else:
+            print(f"warning: chunk {src} produced no content for {model}", file=sys.stderr)
+    if not chunk_responses:
+        return None
+    return "\n\n".join(chunk_responses)
 
 
 def run_model_on_codebase(
@@ -286,24 +330,49 @@ def run_model_on_codebase(
     timeout = getattr(profile, "review_timeout", 600)
 
     response = None
-    # Thinking is always on. On reasoning_only_response, just retry the
-    # same call — the model may produce content on the second attempt.
-    for attempt in range(2):
-        try:
-            response = call_llm(model, prompt, timeout=timeout)
-            if response.strip():
-                break
-            print(
-                f"warning: empty response (attempt {attempt + 1}) for {model} on codebase",
-                file=sys.stderr,
-            )
-            response = None
-        except Exception as e:
-            print(
-                f"error: API call failed for {model} on codebase (attempt {attempt + 1}): {e}",
-                file=sys.stderr,
-            )
-            response = None
+    if len(prompt) > profile.prompt_budget_chars:
+        print(
+            f"info: prompt {len(prompt)} > budget {profile.prompt_budget_chars}"
+            f" for {model}, chunking directly",
+            file=sys.stderr,
+        )
+        response = _run_chunked_review(model, skill_text, timeout)
+    else:
+        reasoning_only_failure = False
+        for attempt in range(2):
+            try:
+                response = call_llm(model, prompt, timeout=timeout)
+                if response.strip():
+                    break
+                print(
+                    f"warning: empty response (attempt {attempt + 1}) for {model} on codebase",
+                    file=sys.stderr,
+                )
+                response = None
+            except Exception as e:
+                if str(e) == "reasoning_only_response":
+                    reasoning_only_failure = True
+                    print(
+                        f"warning: reasoning_only_response (attempt {attempt + 1})"
+                        f" for {model} on codebase",
+                        file=sys.stderr,
+                    )
+                else:
+                    print(
+                        f"error: API call failed for {model} on codebase"
+                        f" (attempt {attempt + 1}): {e}",
+                        file=sys.stderr,
+                    )
+                response = None
+
+        if response is None or not response.strip():
+            if reasoning_only_failure:
+                print(
+                    f"info: falling back to chunked review for {model}"
+                    f" (reasoning_only on single-call)",
+                    file=sys.stderr,
+                )
+                response = _run_chunked_review(model, skill_text, timeout)
 
     if response is None or not response.strip():
         return None
@@ -1020,6 +1089,18 @@ Examples:
         "--codebase",
         action="store_true",
         help="(Deprecated: now the default mode) Codebase mode.",
+    )
+    parser.add_argument(
+        "--baseline",
+        action="store_true",
+        default=False,
+        help="Run only the baseline arm (model with no skill).",
+    )
+    parser.add_argument(
+        "--repetitions",
+        type=int,
+        default=1,
+        help="Number of repetitions per pairing (default: 1).",
     )
     args = parser.parse_args()
 

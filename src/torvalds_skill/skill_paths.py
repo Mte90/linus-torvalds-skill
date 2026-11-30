@@ -8,7 +8,7 @@ Layout (per model variant):
     linus-torvalds-skill/<variant>/skill.md
     soul/<variant>/soul.md
 
-Variants: gpt-oss, glm, mistral, qwen.
+Variants: gpt-oss, glm5.2, glm5.3, mistral, qwen, deepseek-v4.1-flash.
 """
 
 from __future__ import annotations
@@ -24,7 +24,9 @@ SOUL_DIR = _PROJECT_ROOT / "soul"
 # model_id -> variant name (subfolder). Add new models here.
 MODEL_VARIANTS: dict[str, str] = {
     "gpt-oss-120b": "gpt-oss",
-    "glm5.2": "glm",
+    "glm5.2": "glm5.2",
+    "glm5.3": "glm5.3",
+    "deepseek-v4.1-flash": "deepseek-v4.1-flash",
     "mistral-small-4-119b": "mistral",
     "qwen3.8-27b": "qwen",
 }

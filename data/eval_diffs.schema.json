@@ -1,0 +1,85 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Eval Diffs Dataset",
+  "description": "Evaluation dataset of unified diffs for testing torvalds-skill bug detection",
+  "type": "object",
+  "required": [
+    "id",
+    "diff",
+    "language",
+    "file",
+    "expected",
+    "bugs"
+  ],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^DIFF-[0-9]{3}$",
+      "description": "Unique identifier (e.g., DIFF-001)"
+    },
+    "diff": {
+      "type": "string",
+      "minLength": 100,
+      "description": "Unified diff string representing a code change (10-40 lines)"
+    },
+    "language": {
+      "type": "string",
+      "enum": ["c", "python", "rust"],
+      "description": "Programming language of the diff"
+    },
+    "file": {
+      "type": "string",
+      "description": "Filename of the changed file"
+    },
+    "expected": {
+      "type": "string",
+      "enum": ["findings", "no-findings", "refuse-to-conclude"],
+      "description": "Expected evaluation outcome"
+    },
+    "bugs": {
+      "type": "array",
+      "description": "List of bugs in the diff (empty for no-findings and refuse-to-conclude)",
+      "items": {
+        "type": "object",
+        "required": ["line", "category", "severity", "description"],
+        "properties": {
+          "line": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Line number where the bug occurs"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "api-stability",
+              "performance",
+              "correctness",
+              "complexity",
+              "style",
+              "process",
+              "error-handling",
+              "concurrency",
+              "memory-safety",
+              "abstraction",
+              "testing",
+              "documentation",
+              "other"
+            ],
+            "description": "Bug category"
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["reject", "request-changes", "nitpick"],
+            "description": "Bug severity level"
+          },
+          "description": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Human-readable bug description"
+          }
+        }
+      }
+    }
+  },
+  "additionalProperties": false
+}

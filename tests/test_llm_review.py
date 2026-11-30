@@ -199,8 +199,8 @@ def test_reasoning_only_response_raises(monkeypatch):
         llm_review.call_llm("glm5.2", "review this", timeout=60)
 
 
-def test_thinking_always_enabled_in_payload(monkeypatch):
-    """call_llm must always send enable_thinking=True in the payload."""
+def test_thinking_enabled_by_default_in_payload(monkeypatch):
+    """call_llm sends enable_thinking=True for models that don't disable it."""
     monkeypatch.setattr(llm_review.project_config, "API_KEY", "sk-test")
     seen_payloads = []
 
@@ -214,6 +214,29 @@ def test_thinking_always_enabled_in_payload(monkeypatch):
     payload = seen_payloads[0]
     assert payload["enable_thinking"] is True
     assert payload["chat_template_kwargs"]["enable_thinking"] is True
+    assert "reasoning_effort" not in payload
+
+
+def test_reasoning_effort_set_for_mistral_in_payload(monkeypatch):
+    """call_llm sends reasoning_effort='low' for Mistral without explicit enable_thinking.
+
+    reasoning_effort implies enable_thinking=true per vLLM; sending the explicit
+    flag alongside it can override the effort cap and re-enable unbounded thinking.
+    """
+    monkeypatch.setattr(llm_review.project_config, "API_KEY", "sk-test")
+    seen_payloads = []
+
+    def fake_urlopen(req, timeout=None):
+        seen_payloads.append(json.loads(req.data.decode("utf-8")))
+        return _FakeResponse(_sse_body("Valid review output"))
+
+    monkeypatch.setattr(llm_review.urllib.request, "urlopen", fake_urlopen)
+    llm_review.call_llm("mistral-small-4-119b", "review this", timeout=60)
+
+    payload = seen_payloads[0]
+    assert payload["reasoning_effort"] == "low"
+    assert "enable_thinking" not in payload
+    assert "chat_template_kwargs" not in payload
 
 
 def test_validate_review_format_rejects_unbracketed_severity(monkeypatch):

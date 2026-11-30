@@ -40,7 +40,14 @@ OUTPUT_PATH = _ROOT / "data" / "blind_eval_results.jsonl"
 
 MODELS: dict[str, Path] = {
     model: _skill_path(model)
-    for model in ("gpt-oss-120b", "glm5.2", "mistral-small-4-119b", "qwen3.8-27b")
+    for model in (
+        "gpt-oss-120b",
+        "glm5.2",
+        "glm5.3",
+        "deepseek-v4.1-flash",
+        "mistral-small-4-119b",
+        "qwen3.8-27b",
+    )
 }
 
 # ---------------------------------------------------------------------------

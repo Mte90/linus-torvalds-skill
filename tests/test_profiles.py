@@ -145,12 +145,16 @@ slow = false
             del os.environ["LLM_PROFILE_GPT_OSS_120B__FALLBACK_MODELS"]
 
     def test_review_max_tokens_defaults(self):
-        """Each model has a tuned review_max_tokens; Mistral is capped at 16000
-        to prevent reasoning_only_response (verified: 60K exhausts the budget on
-        thinking and never emits content; 16K forces a review in ~19s)."""
+        """Each model has a tuned review_max_tokens. Mistral is capped at 16000
+        (60K exhausts the budget on thinking; 16K forces a review in ~19s).
+        glm5.3 needs 32000 on chunked reviews: 16K overflowed reasoning even
+        on ~69K chunk prompts (reasoning_only x2, 2026-11-25); glm5.2 passes the
+        same chunks with 32000."""
         expected = {
             "gpt-oss-120b": None,
             "glm5.2": 32000,
+            "glm5.3": 32000,
+            "deepseek-v4.1-flash": 32000,
             "mistral-small-4-119b": 16000,
             "qwen3.8-27b": 131072,
         }

@@ -79,7 +79,14 @@ SOURCE_FILES = [
 # Data-driven model configuration
 MODELS = {
     model: _skill_path(model)
-    for model in ("gpt-oss-120b", "glm5.2", "mistral-small-4-119b", "qwen3.8-27b")
+    for model in (
+        "gpt-oss-120b",
+        "glm5.2",
+        "mistral-small-4-119b",
+        "qwen3.8-27b",
+        "deepseek-v4.1-flash",
+        "glm5.3",
+    )
 }
 
 # TIMEOUTS replaced by profile.review_timeout - removed hard-coded dict
