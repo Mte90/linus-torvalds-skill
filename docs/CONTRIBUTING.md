@@ -15,20 +15,24 @@ All `.md` artifacts in this repository are produced by scripts. **Do not edit th
 
 ### Generated Artifacts and Their Generators
 
+Skill and soul variants live in per-model subfolders (see `src/torvalds_skill/skill_paths.py` for the canonical model → folder mapping). Current variants: `gpt-oss`, `glm5.2`, `glm5.3`, `deepseek-v4.1-flash`, `mistral`, `qwen`.
+
 | Artifact | Generator | Regeneration command |
 |----------|-----------|---------------------|
-| `linus-torvalds-skill/SKILL.md` | `src/torvalds_skill/distill.py` | `python -m torvalds_skill distill --model gpt-oss-120b --out linus-torvalds-skill/SKILL.md` |
-| `linus-torvalds-skill/SKILL-GLM.md` | `src/torvalds_skill/distill.py` | `python -m torvalds_skill distill --model glm5.2 --out linus-torvalds-skill/SKILL-GLM.md` |
-| `linus-torvalds-skill/SKILL-Mistral.md` | `src/torvalds_skill/distill.py` | `python -m torvalds_skill distill --model mistral-small-4-119b --out linus-torvalds-skill/SKILL-Mistral.md` |
-| `soul/soul.md` | `src/torvalds_skill/soul.py` | `python -m torvalds_skill soul --model gpt-oss-120b --out soul/soul.md` |
-| `soul/soul-glm.md` | `src/torvalds_skill/soul.py` | `python -m torvalds_skill soul --model glm5.2 --out soul/soul-glm.md` |
-| `soul/soul-mistral.md` | `src/torvalds_skill/soul.py` | `python -m torvalds_skill soul --model mistral-small-4-119b --out soul/soul-mistral.md` |
-| `linus-torvalds-skill/SKILL-Qwen.md` | `src/torvalds_skill/distill.py` | `python -m torvalds_skill distill --model qwen3.8-27b --out linus-torvalds-skill/SKILL-Qwen.md` |
-| `soul/soul-qwen.md` | `src/torvalds_skill/soul.py` | `python -m torvalds_skill soul --model qwen3.8-27b --out soul/soul-qwen.md` |
-| `report/review-*.md` | `report/run_review.py` | `python3 report/run_review.py` |
-| `report/comparison.md` | `report/build_comparison.py` | `python3 report/build_comparison.py` |
+| `linus-torvalds-skill/<variant>/skill.md` | `src/torvalds_skill/distill.py` | `python -m torvalds_skill distill --model <model> --out linus-torvalds-skill/<variant>/skill.md` |
+| `soul/<variant>/soul.md` | `src/torvalds_skill/soul.py` | `python -m torvalds_skill soul --model <model> --out soul/<variant>/soul.md` |
+| `report/review-*.md` | `src/torvalds_skill/report/run_review.py` | `python3 src/torvalds_skill/report/run_review.py` |
+| `report/comparison.md` | `src/torvalds_skill/report/build_comparison.py` | `python3 src/torvalds_skill/report/build_comparison.py` |
+| `report/cross_matrix.md` | `scripts/render_cross.py` | `PYTHONPATH=src python3 scripts/render_cross.py --codebase` |
 | `data/patterns.json` | `src/torvalds_skill/cluster.py` | `python -m torvalds_skill cluster` |
 | `data/calibration.json` | `scripts/calibrate_interviews.py` | `python -m torvalds_skill calibrate-interviews` |
+
+Example — regenerate the glm5.3 pair:
+
+```bash
+python -m torvalds_skill distill --model glm5.3 --out linus-torvalds-skill/glm5.3/skill.md
+python -m torvalds_skill soul --model glm5.3 --out soul/glm5.3/soul.md
+```
 
 ### How to Update Generated Files
 
@@ -45,8 +49,7 @@ Manual edits are overwritten on the next run and break replicability.
 These files are not generated and should be edited directly:
 - `src/torvalds_skill/*.py` — pipeline source code
 - `scripts/*.py` — standalone scripts
-- `report/run_review.py` — review orchestration
-- `report/build_comparison.py` — comparison generator
+- `src/torvalds_skill/report/*.py` — review orchestration and comparison generation
 - `data/interviews/*.md` — interview transcripts (source data)
 - `README.md`, `docs/*.md` — documentation
 - `todo.md` — task tracking
@@ -71,8 +74,13 @@ Use these commands to verify the state of the project:
 
 | Check | Command |
 |-------|---------|
-| Skill language-agnostic | `python3 scripts/verify_skill.py` |
-| Comparison regenerates | `python3 report/build_comparison.py` |
-| Review pipeline syntax | `python3 -m py_compile report/run_review.py` |
-| Full review run | `python3 report/run_review.py --force` |
+| Tests | `python -m pytest tests/ -q` |
+| Lint | `ruff check src/ scripts/ tests/ && ruff format --check .` |
+| Types | `mypy src/` |
+| Secrets | `gitleaks detect --source .` |
+| Skill quality | `python3 scripts/verify_skill.py linus-torvalds-skill/<variant>/skill.md` |
+| Comparison regenerates | `python3 src/torvalds_skill/report/build_comparison.py` |
+| Cross-matrix regenerates | `PYTHONPATH=src python3 scripts/render_cross.py --codebase` |
+| Review pipeline syntax | `python3 -m py_compile src/torvalds_skill/report/run_review.py` |
+| Full review run | `python3 src/torvalds_skill/report/run_review.py --force` |
 | Pipeline data valid | `python -m torvalds_skill validate` |

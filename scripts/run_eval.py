@@ -30,17 +30,11 @@ _SRC = Path(__file__).resolve().parent.parent / "src"
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 
-# Add report/ to path for llm_review import
-_REPORT = Path(__file__).resolve().parent.parent / "report"
-if str(_REPORT) not in sys.path:
-    sys.path.insert(0, str(_REPORT))
-
 # Import call_llm and _WallClockTimeout from llm_review (import-safe: no module-level side effects)
-from llm_review import _WallClockTimeout, call_llm  # noqa: E402
-
 from torvalds_skill import config as project_config  # noqa: E402
 from torvalds_skill.matching import match_finding_to_bug  # noqa: E402
 from torvalds_skill.profiles import get_profile  # noqa: E402
+from torvalds_skill.report.llm_review import _WallClockTimeout, call_llm  # noqa: E402
 from torvalds_skill.skill_paths import all_models, skill_path  # noqa: E402
 
 # Configuration

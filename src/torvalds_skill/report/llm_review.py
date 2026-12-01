@@ -3,7 +3,7 @@
 llm_review.py — direct LLM API caller for review pipeline.
 
 Calls any OpenAI-compatible chat completions endpoint with streaming.
-Usage: python3 report/llm_review.py --model <model> --prompt-file <path> --out <path> [--timeout <sec>]
+Usage: python3 src/torvalds_skill/report/llm_review.py --model <model> --prompt-file <path> --out <path> [--timeout <sec>]
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ import urllib.request
 from pathlib import Path
 
 # Import unified cache
-_SRC = Path(__file__).resolve().parent.parent / "src"
+_SRC = Path(__file__).resolve().parents[2]
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
 from torvalds_skill import cache as llm_cache  # noqa: E402

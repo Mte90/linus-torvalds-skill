@@ -1,15 +1,11 @@
 """Tests for build_comparison.py fuzzy matching fixes."""
 
 import json
-import sys
 from pathlib import Path
 
 import pytest
 
-# Add parent directory to path for imports
-sys.path.insert(0, str(Path(__file__).parent.parent / "report"))
-
-from build_comparison import (
+from torvalds_skill.report.build_comparison import (
     Finding,
     _title_similarity,
     classify_finding_core_vs_trivia,
@@ -116,7 +112,7 @@ def test_compare_skill_vs_baseline_no_match():
 def test_dedup_collapses_draft_and_full_report_duplicates():
     """Within a single review, draft headings (short title, no line) and full
     report headings (longer title, with line) for the same bug must collapse."""
-    from build_comparison import _dedup_findings
+    from torvalds_skill.report.build_comparison import _dedup_findings
 
     findings = [
         Finding(
@@ -153,7 +149,7 @@ def test_dedup_collapses_draft_and_full_report_duplicates():
 def test_dedup_preserves_different_bugs_in_same_file():
     """Different bugs in the same file must NOT be deduped even when line
     numbers are close (within ±10)."""
-    from build_comparison import _dedup_findings
+    from torvalds_skill.report.build_comparison import _dedup_findings
 
     findings = [
         Finding(
@@ -490,14 +486,10 @@ def test_benchmark_records_match_triggers():
     Expected coverage: >= 88% with threshold 0.15
     Tests all 4 skill variants: gpt-oss/skill.md, glm/skill.md, mistral/skill.md, qwen/skill.md
     """
-    import sys
     from pathlib import Path
 
-    sys.path.insert(0, str(Path(__file__).parent.parent / "report"))
-    sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-    from build_comparison import Finding, match_finding_to_trigger
-    from trigger_patterns import detect_style, extract_triggers
-
+    from torvalds_skill.report.build_comparison import Finding, match_finding_to_trigger
+    from torvalds_skill.report.trigger_patterns import detect_style, extract_triggers
     from torvalds_skill.skill_paths import all_skill_paths
 
     # Load benchmark
@@ -547,7 +539,7 @@ def test_benchmark_records_match_triggers():
 
 def test_consensus_single_mapping_counts_finding_once():
     """Test that each finding is assigned to exactly one row in consensus matrix."""
-    from build_comparison import Finding, match_findings_across_models
+    from torvalds_skill.report.build_comparison import Finding, match_findings_across_models
 
     # Create findings where one finding appears in multiple models
     model_findings = {
@@ -580,7 +572,7 @@ def test_verdict_penalizes_only_critical_disagreements():
     """Test that severity disagreements only count when at least one side is CRITICAL."""
     # This is tested indirectly through the scoring formula
     # The actual count happens in comparison_render.py
-    from build_comparison import Finding, find_severity_disagreements
+    from torvalds_skill.report.build_comparison import Finding, find_severity_disagreements
 
     # Create a disagreement with CRITICAL
     group1 = {
@@ -637,7 +629,7 @@ def test_calibration_renders_nd_on_zero_denominator():
 
 def test_findings_raw_populated():
     """Test that findings (raw) count is populated in metrics."""
-    from build_comparison import _dedup_findings, parse_review
+    from torvalds_skill.report.build_comparison import _dedup_findings, parse_review
 
     # Create a simple review with duplicates using proper format
     content = """### [CRITICAL] Buffer overflow in createClient
@@ -718,7 +710,7 @@ class TestRenderMarkdownSkeleton:
         comparison_path = Path(__file__).parent.parent / "report" / "cross_matrix.md"
         if not comparison_path.exists():
             pytest.skip(
-                "comparison.md not found - regenerate with PYTHONPATH=src python3 report/build_comparison.py"
+                "comparison.md not found - regenerate with python3 src/torvalds_skill/report/build_comparison.py"
             )
 
         content = comparison_path.read_text(encoding="utf-8")
@@ -751,9 +743,7 @@ def test_consensus_participations_do_not_exceed_findings():
     Mutation that makes this fail: Remove the fallback_used guard at
     build_comparison.py:536-538 or use wrong key type (finding.title vs index).
     """
-    from build_comparison import match_findings_across_models
-
-    from report.build_comparison import Finding
+    from torvalds_skill.report.build_comparison import Finding, match_findings_across_models
 
     # Create a synthetic 2-model fixture where the same finding would previously
     # seed two groups in the fallback pass
@@ -818,7 +808,7 @@ def test_second_pass_findings_are_not_reused_by_the_cross_file_fallback():
     (the flat list) instead of `by_file[model][file]`, or drop the `in used_findings`
     guard in the fallback pass. Either way `left` and `right` each land in two groups.
     """
-    from build_comparison import Finding, match_findings_across_models
+    from torvalds_skill.report.build_comparison import Finding, match_findings_across_models
 
     anchor = Finding("HIGH", "unchecked return value", "app.c:10")
     left = Finding("HIGH", "buffer overflow in parser", "app.c:100")
@@ -853,7 +843,7 @@ def test_no_diff_benchmark_references():
             "python3",
             "-c",
             """
-from report.comparison_render import generate_markdown
+from torvalds_skill.report.comparison_render import generate_markdown
 # Minimal test data
 data = {
     "models": ["model-a", "model-b"],
@@ -895,7 +885,7 @@ def test_no_empty_evidence_heading():
             "python3",
             "-c",
             """
-from report.comparison_render import generate_markdown
+from torvalds_skill.report.comparison_render import generate_markdown
 data = {
     "models": ["model-a"],
     "eval_metrics": {},
@@ -933,7 +923,7 @@ def test_no_headerless_table_fragment():
             "python3",
             "-c",
             """
-from report.comparison_render import generate_markdown
+from torvalds_skill.report.comparison_render import generate_markdown
 data = {
     "models": ["model-a", "model-b"],
     "eval_metrics": {"model-a": {"skill": {"findings": 10}}, "model-b": {"skill": {"findings": 8}}},
@@ -995,7 +985,7 @@ def test_no_self_reference():
             "python3",
             "-c",
             """
-from report.comparison_render import generate_markdown
+from torvalds_skill.report.comparison_render import generate_markdown
 data = {
     "models": ["model-a"],
     "eval_metrics": {},
@@ -1033,7 +1023,7 @@ def test_max_table_columns():
             "python3",
             "-c",
             """
-from report.comparison_render import generate_markdown
+from torvalds_skill.report.comparison_render import generate_markdown
 data = {
     "models": ["model-a", "model-b"],
     "eval_metrics": {},

@@ -10,7 +10,7 @@ Parses review files in different formats, extracts findings, and generates:
 - With-skill vs baseline comparison
 - Ground-truth benchmark metrics (precision/recall/Detection Score DS)
 
-Run from repository root: python3 report/build_comparison.py
+Run from repository root: python3 src/torvalds_skill/report/build_comparison.py
 """
 
 import json
@@ -19,15 +19,16 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+_SRC = Path(__file__).resolve().parents[2]
+if str(_SRC) not in sys.path:
+    sys.path.insert(0, str(_SRC))
+
 try:
     from .comparison_render import generate_markdown, generate_scorecard  # noqa: F401
 
 except ImportError:
     from comparison_render import generate_markdown  # noqa: F401
 
-_SRC = Path(__file__).resolve().parent.parent / "src"
-if str(_SRC) not in sys.path:
-    sys.path.insert(0, str(_SRC))
 from torvalds_skill.io_utils import (  # noqa: E402
     load_benchmark_records,
     load_jsonl,
@@ -1385,10 +1386,9 @@ def compute_refusal_metrics(eval_results: list[dict], diff_records: list[dict]) 
 
 def main():
     """Main entry point."""
-    # Determine paths
-    script_dir = Path(__file__).parent
-    report_dir = script_dir
-    repo_root = script_dir.parent
+    # Determine paths: modules live in src/torvalds_skill/report/, artifacts in <root>/report/
+    repo_root = Path(__file__).resolve().parents[3]
+    report_dir = repo_root / "report"
 
     # Load benchmark (graceful skip if missing)
     benchmark_path = repo_root / "data" / "benchmark.jsonl"

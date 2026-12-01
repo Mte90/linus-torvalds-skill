@@ -1,7 +1,7 @@
 """Shared trigger pattern definitions for skill extraction and verification.
 
 This module provides regex patterns and extraction functions that are used by
-both report/build_comparison.py and scripts/verify_skill.py to ensure
+both src/torvalds_skill/report/build_comparison.py and scripts/verify_skill.py to ensure
 consistent trigger matching across the pipeline.
 """
 

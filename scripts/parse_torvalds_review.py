@@ -19,7 +19,6 @@ import sys
 from pathlib import Path
 
 # Add project paths for imports
-sys.path.insert(0, str(Path(__file__).parent.parent / "report"))
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from typing import Any
@@ -232,7 +231,7 @@ def main() -> None:
         sys.exit(1)
 
     # Import LLM infrastructure
-    from llm_review import call_llm
+    from torvalds_skill.report.llm_review import call_llm
 
     # Read input records
     records: list[dict[str, Any]] = []

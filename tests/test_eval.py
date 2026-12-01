@@ -9,7 +9,6 @@ SRC = Path(__file__).parent.parent
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from report.build_comparison import compute_refusal_metrics
 from scripts.run_eval import (
     SMALLCHAT_FILES,
     _cross_pairs,
@@ -20,6 +19,7 @@ from scripts.run_eval import (
     score_finding_with_judge,
 )
 from scripts.validate_eval import validate_record
+from torvalds_skill.report.build_comparison import compute_refusal_metrics
 
 
 class TestMatchFindingToDiffBug:

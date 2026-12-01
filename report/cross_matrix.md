@@ -282,6 +282,8 @@ Ground-truth bugs: **43**
 
 ### Severity Breakdown per Model and per Skill
 
+#### Per Model (rows = reviewing model)
+
 | Group | Name | reject | request-changes | nitpick | Total |
 |-------|------|-------|-------|-------|-------|
 | model | deepseek-v4.1-flash | 7 | 0 | 15 | 22 |
@@ -290,6 +292,9 @@ Ground-truth bugs: **43**
 | model | gpt-oss-120b | 4 | 5 | 6 | 15 |
 | model | mistral-small-4-119b | 6 | 5 | 22 | 33 |
 | model | qwen3.8-27b | 1 | 0 | 6 | 7 |
+
+#### Per Skill (rows = skill variant)
+
 | Group | Name | reject | request-changes | nitpick | Total |
 |-------|------|-------|-------|-------|-------|
 | skill | deepseek-v4.1-flash | 6 | 2 | 11 | 19 |
@@ -359,22 +364,27 @@ Critical (`reject`) bug counts for each (model, skill) cell. Higher is better fo
 
 ### Category Breakdown per Model and per Skill
 
+#### Per Model (rows = reviewing model)
+
 | Group | Name | abstraction | complexity | concurrency | correctness | documentation | error-handling | memory-safety | process | style | testing | Total |
-|-------|------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|
-| deepseek-v4.1-flash | 6 | 0 | 0 | 1 | 5 | 0 | 6 | 4 | 0 | 0 | 22 |
-| glm5.2 | 1 | 0 | 0 | 1 | 2 | 0 | 2 | 1 | 0 | 0 | 7 |
-| glm5.3 | 6 | 0 | 3 | 2 | 5 | 2 | 6 | 5 | 0 | 0 | 29 |
-| gpt-oss-120b | 1 | 0 | 0 | 2 | 2 | 5 | 2 | 3 | 0 | 0 | 15 |
-| mistral-small-4-119b | 7 | 0 | 0 | 1 | 5 | 9 | 5 | 5 | 0 | 1 | 33 |
-| qwen3.8-27b | 2 | 0 | 0 | 0 | 1 | 0 | 1 | 3 | 0 | 0 | 7 |
+|-------|------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|
+| model | deepseek-v4.1-flash | 6 | 0 | 0 | 1 | 5 | 0 | 6 | 4 | 0 | 0 | 22 |
+| model | glm5.2 | 1 | 0 | 0 | 1 | 2 | 0 | 2 | 1 | 0 | 0 | 7 |
+| model | glm5.3 | 6 | 0 | 3 | 2 | 5 | 2 | 6 | 5 | 0 | 0 | 29 |
+| model | gpt-oss-120b | 1 | 0 | 0 | 2 | 2 | 5 | 2 | 3 | 0 | 0 | 15 |
+| model | mistral-small-4-119b | 7 | 0 | 0 | 1 | 5 | 9 | 5 | 5 | 0 | 1 | 33 |
+| model | qwen3.8-27b | 2 | 0 | 0 | 0 | 1 | 0 | 1 | 3 | 0 | 0 | 7 |
+
+#### Per Skill (rows = skill variant)
+
 | Group | Name | abstraction | complexity | concurrency | correctness | documentation | error-handling | memory-safety | process | style | testing | Total |
-|-------|------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|
-| deepseek-v4.1-flash | 3 | 0 | 1 | 1 | 4 | 1 | 5 | 4 | 0 | 0 | 19 |
-| glm5.2 | 3 | 0 | 0 | 1 | 2 | 3 | 3 | 2 | 0 | 0 | 14 |
-| glm5.3 | 6 | 0 | 1 | 3 | 5 | 2 | 5 | 6 | 0 | 0 | 28 |
-| gpt-oss-120b | 3 | 0 | 0 | 1 | 2 | 2 | 3 | 3 | 0 | 0 | 14 |
-| mistral-small-4-119b | 4 | 0 | 0 | 0 | 4 | 6 | 3 | 3 | 0 | 1 | 21 |
-| qwen3.8-27b | 4 | 0 | 1 | 1 | 3 | 2 | 3 | 3 | 0 | 0 | 17 |
+|-------|------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|
+| skill | deepseek-v4.1-flash | 3 | 0 | 1 | 1 | 4 | 1 | 5 | 4 | 0 | 0 | 19 |
+| skill | glm5.2 | 3 | 0 | 0 | 1 | 2 | 3 | 3 | 2 | 0 | 0 | 14 |
+| skill | glm5.3 | 6 | 0 | 1 | 3 | 5 | 2 | 5 | 6 | 0 | 0 | 28 |
+| skill | gpt-oss-120b | 3 | 0 | 0 | 1 | 2 | 2 | 3 | 3 | 0 | 0 | 14 |
+| skill | mistral-small-4-119b | 4 | 0 | 0 | 0 | 4 | 6 | 3 | 3 | 0 | 1 | 21 |
+| skill | qwen3.8-27b | 4 | 0 | 1 | 1 | 3 | 2 | 3 | 3 | 0 | 0 | 17 |
 
 ---
 

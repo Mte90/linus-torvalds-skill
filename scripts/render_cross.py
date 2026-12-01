@@ -1312,8 +1312,6 @@ def render_markdown(
         lines.append("No severity data available.\n")
 
     lines.append("\n### Severity Breakdown per Model and per Skill\n")
-    lines.append("| Group | Name | " + " | ".join(SEVERITY_ORDER) + " | Total |")
-    lines.append("|-------|------|" + "|".join(["-------"] * len(SEVERITY_ORDER)) + "|-------|")
     model_severity: dict[str, dict[str, int]] = {
         m: {s: 0 for s in SEVERITY_ORDER} for m in model_hits
     }
@@ -1323,7 +1321,10 @@ def render_markdown(
         for sev, count in metrics.get("severity_counts", {}).items():
             if sev in model_severity.get(model, {}):
                 model_severity[model][sev] += count
-    # Model rows first
+    # Model table
+    lines.append("#### Per Model (rows = reviewing model)\n")
+    lines.append("| Group | Name | " + " | ".join(SEVERITY_ORDER) + " | Total |")
+    lines.append("|-------|------|" + "|".join(["-------"] * len(SEVERITY_ORDER)) + "|-------|")
     for model in sorted(model_hits.keys()):
         row = f"| model | {model} |"
         total = 0
@@ -1334,9 +1335,9 @@ def render_markdown(
         row += f" {total} |"
         lines.append(row)
 
-    # Skill rows second
-    lines.append("| Group | Name | " + " | ".join(SEVERITY_ORDER) + " | Total |")
-    lines.append("|-------|------|" + "|".join(["-------"] * len(SEVERITY_ORDER)) + "|-------|")
+    # Skill table
+    lines.append("")
+    lines.append("#### Per Skill (rows = skill variant)\n")
     skill_severity: dict[str, dict[str, int]] = {
         s: {sev: 0 for sev in SEVERITY_ORDER} for s in skill_hits
     }
@@ -1346,6 +1347,8 @@ def render_markdown(
         for sev, count in metrics.get("severity_counts", {}).items():
             if sev in skill_severity.get(skill, {}):
                 skill_severity[skill][sev] += count
+    lines.append("| Group | Name | " + " | ".join(SEVERITY_ORDER) + " | Total |")
+    lines.append("|-------|------|" + "|".join(["-------"] * len(SEVERITY_ORDER)) + "|-------|")
     for skill in sorted(skill_hits.keys()):
         row = f"| skill | {skill} |"
         total = 0
@@ -1401,10 +1404,6 @@ def render_markdown(
 
     lines.append("\n### Category Breakdown per Model and per Skill\n")
     all_categories = sorted(category_totals.keys())
-    lines.append("| Group | Name | " + " | ".join(all_categories) + " | Total |")
-    lines.append(
-        "|-------|------|" + "|".join(["-------"] * (len(all_categories) + 1)) + "|-------|"
-    )
     model_category: dict[str, dict[str, int]] = {
         m: {c: 0 for c in all_categories} for m in model_hits
     }
@@ -1414,9 +1413,12 @@ def render_markdown(
         for cat, count in metrics.get("category_counts", {}).items():
             if cat in model_category.get(model, {}):
                 model_category[model][cat] += count
-    # Model rows first
+    # Model table
+    lines.append("#### Per Model (rows = reviewing model)\n")
+    lines.append("| Group | Name | " + " | ".join(all_categories) + " | Total |")
+    lines.append("|-------|------|" + "|".join(["-------"] * len(all_categories)) + "|-------|")
     for model in sorted(model_hits.keys()):
-        row = f"| {model} |"
+        row = f"| model | {model} |"
         total = 0
         for cat in all_categories:
             count = model_category[model][cat]
@@ -1425,11 +1427,9 @@ def render_markdown(
         row += f" {total} |"
         lines.append(row)
 
-    # Skill rows second
-    lines.append("| Group | Name | " + " | ".join(all_categories) + " | Total |")
-    lines.append(
-        "|-------|------|" + "|".join(["-------"] * (len(all_categories) + 1)) + "|-------|"
-    )
+    # Skill table
+    lines.append("")
+    lines.append("#### Per Skill (rows = skill variant)\n")
     skill_category: dict[str, dict[str, int]] = {
         s: {c: 0 for c in all_categories} for s in skill_hits
     }
@@ -1439,8 +1439,10 @@ def render_markdown(
         for cat, count in metrics.get("category_counts", {}).items():
             if cat in skill_category.get(skill, {}):
                 skill_category[skill][cat] += count
+    lines.append("| Group | Name | " + " | ".join(all_categories) + " | Total |")
+    lines.append("|-------|------|" + "|".join(["-------"] * len(all_categories)) + "|-------|")
     for skill in sorted(skill_hits.keys()):
-        row = f"| {skill} |"
+        row = f"| skill | {skill} |"
         total = 0
         for cat in all_categories:
             count = skill_category[skill][cat]

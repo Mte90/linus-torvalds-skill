@@ -2,13 +2,11 @@
 """Test comparison table integrity and safe_truncate function."""
 
 # Import safe_truncate from comparison_render
-import sys
 from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "report"))
-from comparison_render import safe_truncate
+from torvalds_skill.report.comparison_render import safe_truncate
 
 
 class TestMarkdownTables:

@@ -217,8 +217,14 @@ class TestNoHardCodedGlmReferences:
             if not line:
                 continue
             path = line.split(":")[0]
-            # Skip if it's in profiles.py, skill_paths.py, or test files
-            if "profiles.py" in path or "skill_paths.py" in path or "test" in path:
+            # Skip if it's in profiles.py, skill_paths.py, trigger_patterns.py
+            # (trigger style label, not model branching), or test files
+            if (
+                "profiles.py" in path
+                or "skill_paths.py" in path
+                or "trigger_patterns.py" in path
+                or "test" in path
+            ):
                 continue
             # Check if this is an actual code reference (string comparison)
             # Patterns: "glm" in ..., 'glm' in ..., == "glm", == 'glm'

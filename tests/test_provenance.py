@@ -12,12 +12,9 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).parent.parent
-for extra in (ROOT, ROOT / "report"):
+for extra in (ROOT,):
     if str(extra) not in sys.path:
         sys.path.insert(0, str(extra))
-
-from build_comparison import match_findings_across_models
-from comparison_render import generate_markdown
 
 from scripts.render_cross import (
     collect_unmatched_findings,
@@ -27,6 +24,8 @@ from scripts.render_cross import (
 )
 from torvalds_skill.matching import dedupe_records
 from torvalds_skill.provenance import banner, limitation
+from torvalds_skill.report.build_comparison import match_findings_across_models
+from torvalds_skill.report.comparison_render import generate_markdown
 
 
 class TestProvenanceModule:
@@ -112,7 +111,7 @@ class TestConsensusColumnCountsMarks:
     """
 
     def _findings(self, items):
-        from build_comparison import Finding
+        from torvalds_skill.report.build_comparison import Finding
 
         return [Finding(sev, title, loc) for sev, title, loc in items]
 
@@ -329,7 +328,7 @@ class TestRenderWithRealisticData:
 
 
 class TestComparisonProvenance:
-    """report/comparison_render.py must state which prompt version produced the data."""
+    """src/torvalds_skill/report/comparison_render.py must state which prompt version produced the data."""
 
     def test_decontaminated_banner_replaces_warning(self):
         content = _render_comparison("decontaminated")

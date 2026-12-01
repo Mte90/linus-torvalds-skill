@@ -9,11 +9,9 @@ variant-distinctive. These tests pin both the route and the outcome.
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "report"))
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
-from trigger_patterns import detect_style, extract_triggers
-
+from torvalds_skill.report.trigger_patterns import detect_style, extract_triggers
 from torvalds_skill.skill_paths import skill_path
 
 # variant file -> (expected style, min triggers, max General allowed)

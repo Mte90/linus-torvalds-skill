@@ -26,13 +26,8 @@ _ROOT = Path(__file__).resolve().parent.parent
 _SRC = _ROOT / "src"
 if str(_SRC) not in sys.path:
     sys.path.insert(0, str(_SRC))
-_REPORT = _ROOT / "report"
-if str(_REPORT) not in sys.path:
-    sys.path.insert(0, str(_REPORT))
-
-from llm_review import call_llm  # noqa: E402
-
 from torvalds_skill.profiles import get_profile  # noqa: E402
+from torvalds_skill.report.llm_review import call_llm  # noqa: E402
 from torvalds_skill.skill_paths import skill_path as _skill_path  # noqa: E402
 
 HELDOUT_REVIEWS = _ROOT / "data" / "heldout_reviews.jsonl"

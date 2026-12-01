@@ -1,4 +1,4 @@
-"""Regression tests for report/llm_review.call_llm.
+"""Regression tests for torvalds_skill.report.llm_review.call_llm.
 
 Covers a real production break: the review-cache insertion once deleted the
 request payload construction, so every review call would have crashed with
@@ -6,17 +6,12 @@ NameError. These tests pin the request body shape and the cache-hit path.
 """
 
 import json
-import sys
 import threading
-from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "report"))
-
-import llm_review
-
 from torvalds_skill import cache as cache_module
+from torvalds_skill.report import llm_review
 
 
 class _FakeResponse:

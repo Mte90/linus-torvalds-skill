@@ -92,8 +92,8 @@ def main():
         *(("distill", cmd) for cmd in build_distill_commands()),
         *(("soul", cmd) for cmd in build_soul_commands()),
         *(("verify", cmd) for cmd in build_verify_commands()),
-        ("review", ["python3", "report/run_review.py"]),
-        ("comparison", ["python3", "report/build_comparison.py"]),
+        ("review", ["python3", "src/torvalds_skill/report/run_review.py"]),
+        ("comparison", ["python3", "src/torvalds_skill/report/build_comparison.py"]),
         ("stats", ["python3", "scripts/generate_variant_table.py"]),
     ]
 

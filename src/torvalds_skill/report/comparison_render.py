@@ -438,7 +438,7 @@ def generate_markdown(
     lines.append("")
 
     # Get all unique triggers (exclude "unmatched" and "(unmatched)" - Change 9)
-    all_triggers = set()
+    all_triggers: set[str] = set()
     for model_data in trigger_coverage.values():
         all_triggers.update(
             k

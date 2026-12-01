@@ -2,6 +2,8 @@
 
 Per-category analysis of what each model kept, dropped, or re-weighted from the same corpus (38,293 review moves).
 
+> **Scope note:** this analysis covers the original four variants (gpt-oss-120b, glm5.2, mistral-small-4-119b, qwen3.8-27b). The glm5.3 and deepseek-v4.1-flash variants (added 2026-11-24) are not yet covered — the same methodology applies when extending it.
+
 ## Shared Core (All Four Models Agree)
 
 ### Reviewer Mindsets
@@ -29,7 +31,7 @@ All four variants enforce: **Correctness > Performance > Complexity > Style**
 
 ## Model-Specific Emphases
 
-### gpt-oss-120b (`SKILL.md`) — Balanced, Comprehensive
+### gpt-oss-120b (`linus-torvalds-skill/gpt-oss/skill.md`) — Balanced, Comprehensive
 
 **Structure**: 10 thematic groupings (A-J) with 3-6 triggers each
 
@@ -50,7 +52,7 @@ All four variants enforce: **Correctness > Performance > Complexity > Style**
 
 ---
 
-### glm5.2 (`SKILL-GLM.md`) — Most Detailed, Reasoning-Heavy
+### glm5.2 (`linus-torvalds-skill/glm5.2/skill.md`) — Most Detailed, Reasoning-Heavy
 
 **Structure**: 15 numbered themes, each with 3-4 detailed triggers
 
@@ -76,7 +78,7 @@ All four variants enforce: **Correctness > Performance > Complexity > Style**
 
 ---
 
-### mistral-small-4-119b (`SKILL-Mistral.md`) — Concise, YAML-Formatted
+### mistral-small-4-119b (`linus-torvalds-skill/mistral/skill.md`) — Concise, YAML-Formatted
 
 **Structure**: 3 tiers (Level 1/2/3) with thematic subsections
 
@@ -102,7 +104,7 @@ All four variants enforce: **Correctness > Performance > Complexity > Style**
 - Shortest word count (see [docs/models.md](models.md) for current values) but covers all core triggers
 - Uses "invariant-false" and "invariant-true" consistently
 
-### qwen3.8-27b (`SKILL-Qwen.md`) — Balanced, Practical
+### qwen3.8-27b (`linus-torvalds-skill/qwen/skill.md`) — Balanced, Practical
 
 **Structure**: 8 thematic sections with 3-5 triggers each
 

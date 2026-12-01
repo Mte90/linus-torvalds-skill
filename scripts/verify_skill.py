@@ -24,13 +24,13 @@ import sys
 from pathlib import Path
 
 # Add paths for importing modules
-sys.path.insert(0, str(Path(__file__).parent.parent / "report"))
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 # Import shared REQUIRED_SECTIONS from distill_data (C8: single source of truth)
 from torvalds_skill.distill_data import REQUIRED_SECTIONS
+from torvalds_skill.skill_paths import skill_path
 
-DEFAULT_SKILL_PATH = Path(__file__).parent.parent / "linus-torvalds-skill" / "SKILL.md"
+DEFAULT_SKILL_PATH = skill_path("gpt-oss-120b")
 PATTERNS_PATH = Path(__file__).parent.parent / "data" / "patterns.json"
 CALIBRATION_PATH = Path(__file__).parent.parent / "data" / "calibration.json"
 # Required frontmatter fields for traceability
@@ -707,11 +707,7 @@ def verify_trigger_format(skill_path: Path) -> tuple[bool, list[str]]:
 
     Returns (is_valid, list of errors).
     """
-    import sys
-
-    sys.path.insert(0, str(Path(__file__).parent / "report"))
-
-    from trigger_patterns import (
+    from torvalds_skill.report.trigger_patterns import (
         STYLE_NAME_MAP,
         TRIGGER_FORMAT_PATTERNS,
         detect_style,
@@ -774,7 +770,7 @@ def check_general_theme_threshold(skill_path: Path, threshold: int = 5) -> tuple
     Returns:
         Tuple of (passes, general_count). Passes if general_count <= threshold.
     """
-    from trigger_patterns import detect_style, extract_triggers
+    from torvalds_skill.report.trigger_patterns import detect_style, extract_triggers
 
     content = skill_path.read_text(encoding="utf-8")
 

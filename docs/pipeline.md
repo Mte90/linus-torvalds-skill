@@ -21,7 +21,7 @@ Five stages, each with a single responsibility:
 | 2. Extract | review emails | `moves.jsonl` (38,293 moves) | Yes (1 call/email) | ~2 hours |
 | 3. Cluster | `moves.jsonl` | `patterns.json` (350 samples) | No (stratified) | seconds |
 | 3b. Calibrate | `moves.jsonl` | `calibration.json` (severity stats) | No (rule-based) | seconds |
-| 4. Distill | `patterns.json` + `calibration.json` | `SKILL.md` (5,000-9,000 words depending on model) | Yes (1 or 15 calls based on profile) | ~2 min |
+| 4. Distill | `patterns.json` + `calibration.json` | `linus-torvalds-skill/<variant>/skill.md` (4,400-9,200 words depending on model) | Yes (1 or 15 calls based on profile) | ~2 min |
 
 ## Usage
 
@@ -50,16 +50,16 @@ python3 scripts/calibrate.py             # severity calibration stats
 python3 -m torvalds_skill distill       # generate SKILL.md (loads calibration.json)
 python3 -m torvalds_skill soul          # generate soul.md
 
-# Generate a variant skill with a different model
-python3 -m torvalds_skill distill --model glm5.2 --out linus-torvalds-skill/SKILL-GLM.md
-python3 -m torvalds_skill distill --model mistral-small-4-119b --out linus-torvalds-skill/SKILL-Mistral.md
+# Generate a variant skill with a different model (per-model subfolders; see src/torvalds_skill/skill_paths.py)
+python3 -m torvalds_skill distill --model glm5.2 --out linus-torvalds-skill/glm5.2/skill.md
+python3 -m torvalds_skill distill --model mistral-small-4-119b --out linus-torvalds-skill/mistral/skill.md
 
 # Generate a variant soul with a different model
-python3 -m torvalds_skill soul --model glm5.2 --out soul/soul-glm.md
-python3 -m torvalds_skill soul --model mistral-small-4-119b --out soul/soul-mistral.md
+python3 -m torvalds_skill soul --model glm5.2 --out soul/glm5.2/soul.md
+python3 -m torvalds_skill soul --model mistral-small-4-119b --out soul/mistral/soul.md
 
 # Verify quality
-python3 scripts/verify_skill.py
+python3 scripts/verify_skill.py linus-torvalds-skill/gpt-oss/skill.md
 ```
 
 ### Resume after a crash
@@ -302,7 +302,7 @@ thought. Streaming keeps the connection alive (one token delta = one heartbeat).
 Request timeout is 600s for GLM5.2, 120s for others. GLM5.2 also requires
 `max_tokens` ≤ 16000.
 
-**Output:** `linus-torvalds-skill/SKILL.md` with:
+**Output:** `linus-torvalds-skill/<variant>/skill.md` with:
 - YAML frontmatter (name, description, metadata)
 - Reviewer Mindset
 - Review Triggers (13 themes, each with typed rules)
@@ -315,11 +315,11 @@ Request timeout is 600s for GLM5.2, 120s for others. GLM5.2 also requires
 
 ## Skill variants
 
-Four variants generated from the same `patterns.json` + `calibration.json`. See [docs/models.md](models.md) for the canonical variant table, word counts, token costs, and regeneration commands.
+Six variants generated from the same `patterns.json` + `calibration.json`, one per model, in per-model subfolders. See [docs/models.md](models.md) for the canonical variant table, word counts, token costs, and regeneration commands.
 
 ```bash
-# Generate a variant
-python -m torvalds_skill distill --model glm5.2 --out linus-torvalds-skill/SKILL-GLM.md
+# Generate a variant (per-model subfolders; see src/torvalds_skill/skill_paths.py)
+python -m torvalds_skill distill --model glm5.2 --out linus-torvalds-skill/glm5.2/skill.md
 ```
 
 ## Soul generation (`soul.py`)
@@ -328,15 +328,15 @@ A **soul document** defines the AI's persona, values, and voice — not its rule
 The soul generator uses the same `patterns.json` but a different system prompt
 focused on identity, decision hierarchy, and communication style.
 
-Four variants generated from the same `patterns.json`. See [docs/models.md](models.md) for the canonical soul variant table and word counts.
+Six variants generated from the same `patterns.json`. See [docs/models.md](models.md) for the canonical soul variant table and word counts.
 
 ```bash
 python -m torvalds_skill soul
-python -m torvalds_skill soul --model glm5.2 --out soul/soul-glm.md
-python -m torvalds_skill soul --model mistral-small-4-119b --out soul/soul-mistral.md
+python -m torvalds_skill soul --model glm5.2 --out soul/glm5.2/soul.md
+python -m torvalds_skill soul --model mistral-small-4-119b --out soul/mistral/soul.md
 ```
 
-Output: `soul/soul.md` — includes Identity, Operating Principles, Decision Patterns, Review Workflow, Communication Style, Emergent Hierarchy, Interlocutor Model, Escalation Rules, Error Gravity, Anti-Soul, Voices, and Insult Vocabulary sections.
+Output: `soul/<variant>/soul.md` — includes Identity, Operating Principles, Decision Patterns, Review Workflow, Communication Style, Emergent Hierarchy, Interlocutor Model, Escalation Rules, Error Gravity, Anti-Soul, Voices, and Insult Vocabulary sections.
 
 ## Verification (`verify_skill.py`)
 
@@ -353,7 +353,7 @@ Checks:
 - Severity levels (4/4)
 
 ```bash
-python scripts/verify_skill.py linus-torvalds-skill/SKILL.md
+python scripts/verify_skill.py linus-torvalds-skill/gpt-oss/skill.md
 ```
 
 ## Validation (`validate.py`)
@@ -372,83 +372,81 @@ Checks:
 
 ## Evaluation (`scripts/run_eval.py`)
 
-Measures whether a skill improves a model's bug-finding ability on a held-out bug set. This is pure measurement: no training, no fine-tuning. Two input modes exist: **codebase mode** (default for the published cross-matrix — one full review of the SmallChat codebase per pairing, matched against `data/benchmark.jsonl`) and **diff mode** (one review per held-out diff from `data/eval_diffs.jsonl`).
+Measures whether a skill improves a model's bug-finding ability on the SmallChat codebase. This is pure measurement: no training, no fine-tuning. The harness runs one full review of the codebase per (model, skill) pairing and matches the findings against ground-truth bugs.
 
 **Inputs**
 
-- Codebase mode: `antirez/smallchat` cloned at run time; ground truth `data/benchmark.jsonl` (43 real bugs), schema documented in `data/benchmark.schema.json`
-- Diff mode: `data/eval_diffs.jsonl` — 45 diffs with ground-truth bugs (schema: `data/eval_diffs.schema.json`, validated by `scripts/validate_eval.py`)
+- `antirez/smallchat` cloned at run time (default location `/tmp/smallchat`)
+- Ground truth: `data/benchmark.jsonl` (43 real bugs), schema documented in `data/benchmark.schema.json`
 - Model profiles from `src/torvalds_skill/profiles.py`; API credentials from the environment (same contract as the review pipeline)
 
 **Per-record flow**
 
-1. `build_codebase_prompt` (codebase mode) or `build_diff_prompt` (diff mode) injects the skill text into the review prompt
-2. Model call via `report.llm_review.call_llm` (cache-aware; SIGALRM wall-clock timeout in the main thread, per-read socket timeout in worker threads)
-3. `parse_findings_from_review` extracts structured findings; `check_refused` detects refusals
-4. Findings are matched to ground-truth bugs; unmatched findings become new-bug candidates
-5. `score_finding_with_judge` scores each finding (robust JSON extraction with retry; failures are recorded as `judge_error` and rescored on the next run)
-6. The record is appended to the output file
+1. `build_codebase_prompt` injects the skill text into the review prompt
+2. **Budget gate**: if `len(prompt) > profile.prompt_budget_chars`, the single-call path is skipped and the review runs per-file chunked (`_run_chunked_review`) — this prevents reasoning-overflow failures on large prompts
+3. Model call via `torvalds_skill.report.llm_review.call_llm` (cache-aware; SIGALRM wall-clock timeout in the main thread, per-read socket timeout in worker threads)
+4. `parse_findings_from_review` extracts structured findings; `check_refused` detects refusals
+5. Findings are matched to ground-truth bugs; unmatched findings become new-bug candidates
+6. `score_finding_with_judge` scores each finding (robust JSON extraction with retry; failures are recorded as `judge_error` and rescored on the next run)
+7. The record is appended to the output file
+
+**Chunked fallback**
+
+If a model repeatedly returns a `reasoning_only` response (all budget spent on chain-of-thought, no content), `run_model_on_codebase` falls back to `_run_chunked_review`, which reviews each source file separately and merges the findings.
 
 **Resume safety**
 
-Each launch loads existing `(diff_id, model, skill)` keys and skips completed pairs. Failed calls return `None` and are not written, so the next run retries them. Records scored zero by a malformed judge response are re-judged with `--rescore-zeros`.
+Each launch loads existing `(model, skill)` keys and skips completed pairs. Failed calls return `None` and are not written, so the next run retries them.
 
 **Flags**
 
 ```bash
-# Codebase mode: full SmallChat review, one record per (model, skill) — writes data/eval_results_codebase.jsonl
-python3 scripts/run_eval.py --codebase
-
-# Codebase mode, all three arms (diagonal + baseline + cross)
-python3 scripts/run_eval.py --codebase --cross --baseline
-
-# Diagonal diff mode (model with its own skill) — writes data/eval_results.jsonl
+# Full run: all models, all skills (diagonal + cross) — writes data/eval_results_codebase.jsonl
 python3 scripts/run_eval.py
 
-# Cross diff mode (off-diagonal model×skill pairs) — writes data/eval_results_cross.jsonl
+# Cross arm only (off-diagonal model×skill pairs)
 python3 scripts/run_eval.py --cross
 
-# Read-only completion table (no API calls)
-python3 scripts/run_eval.py --cross --status
+# Baseline arm only (model with no skill)
+python3 scripts/run_eval.py --baseline
 
-# Limit to specific models; re-judge zeroed records; parallel execution
-python3 scripts/run_eval.py --cross --models glm5.2 --rescore-zeros --parallel
+# Read-only completion table (no API calls)
+python3 scripts/run_eval.py --status
+
+# Limit to specific models/skills
+python3 scripts/run_eval.py --cross --models glm5.2 --skills glm5.3,mistral-small-4-119b
 ```
 
 | Flag | Effect |
 |---|---|
 | `--cross` | Evaluate off-diagonal model×skill pairs |
-| `--codebase` | Full-codebase review mode (SmallChat + `data/benchmark.jsonl`) instead of per-diff; one record per (model, skill) |
-| `--codebase-results <path>` | Output file for codebase mode (default `data/eval_results_codebase.jsonl`) |
-| `--benchmark <path>` | Ground-truth bugs for codebase mode (default `data/benchmark.jsonl`) |
-| `--out <path>` | Output JSONL path |
+| `--baseline` | Run only the no-skill arm (`skill='none'`) |
+| `--models <m1,m2>` | Restrict to a subset of reviewer models |
+| `--skills <s1,s2>` | Restrict to a subset of skill variants (cross mode) |
+| `--out <path>` | Output JSONL path (default `data/eval_results_codebase.jsonl`) |
 | `--status` | Print completion table, make no API calls |
-| `--models <m1,m2>` | Restrict to a subset of models |
-| `--baseline` | Also run the no-skill arm (`skill='none'`) in the diagonal file |
-| `--repetitions <n>` | Run each diff `n` times; each repetition is a separate record (`rep`, 0-based) |
-| `--rescore-zeros` | Re-judge records that previously scored zero (malformed judge JSON) |
 | `--force` | Re-evaluate all pairs, ignoring the resume index |
-| `--parallel` | Run two (model, skill) pairs concurrently (`ThreadPoolExecutor`, lock-guarded appends) |
 | `--judge-model <m>` | Score findings with a fixed external judge instead of self-judging |
+| `--stamp-judge-model <m>` | Record the judge on records that lack a `judge_model` field, without re-judging |
+| `--no-judge` | Offline mode: skip judging, return zero scores (for tests without API key) |
+| `--repetitions <n>` | Run each pairing `n` times; each repetition is a separate record |
+| `--codebase` | Deprecated no-op: codebase mode is now the default |
 
 **Rendering**
 
 ```bash
-# 4×4 model×skill matrix — codebase mode (matches the published report)
-python3 scripts/render_cross.py --codebase
-
-# 4×4 model×skill matrix — diff mode (held-out diffs)
-python3 scripts/render_cross.py
+# 6-model × 7-arm matrix (6 skills + baseline) — matches the published report
+PYTHONPATH=src python3 scripts/render_cross.py --codebase
 
 # Render a report that admits it was produced from a contaminated run
-python3 scripts/render_cross.py --codebase --eval-provenance pre-decontamination
+PYTHONPATH=src python3 scripts/render_cross.py --codebase --eval-provenance pre-decontamination
 ```
 
 | Flag | Effect |
 |---|---|
 | `--eval-provenance` | Which reviewer-prompt version produced the results (`decontaminated` default, or `pre-decontamination`). Stated in the report header, so a report cannot claim clean data when it was rendered from a contaminated run |
 
-Outputs: `report/cross_matrix.md` (matrix), plus two diff-based sections in `report/comparison.md` once `data/eval_results.jsonl` exists (generalization and refusal-calibration). Long-running eval logs go to `/tmp/` (for example `/tmp/eval_cross_run3.log`), not `report/`.
+Outputs: `report/cross_matrix.md` (cross-model matrix with Detection Score, severity and category breakdowns, and mermaid charts). Long-running eval logs go to `/tmp/` (for example `/tmp/eval_cross_run3.log`), not `report/`.
 
 ## Data flow
 
@@ -458,9 +456,9 @@ flowchart TD
     B -->|extract| C["data/moves.jsonl<br/>~12 MB, 38,293 review moves"]
     C -->|cluster| D["data/patterns.json<br/>350 samples (297 email + 53 interview)"]
     C -->|calibrate| E["data/calibration.json"]
-    D -->|distill| F["SKILL.md, SKILL-GLM.md<br/>SKILL-Mistral.md, SKILL-Qwen.md"]
+    D -->|distill| F["linus-torvalds-skill/<variant>/skill.md<br/>(6 model variants)"]
     E -->|distill| F
-    F -->|soul| G["soul.md, soul-glm.md<br/>soul-mistral.md, soul-qwen.md"]
+    F -->|soul| G["soul/<variant>/soul.md<br/>(6 model variants)"]
 ```
 
 ## Configuration
@@ -486,7 +484,7 @@ CLI flags override env vars:
 
 ```bash
 python -m torvalds_skill distill --model glm5.2 --out custom.md
-python -m torvalds_skill soul --model mistral-small-4-119b --out soul/soul-mistral.md
+python -m torvalds_skill soul --model mistral-small-4-119b --out soul/mistral/soul.md
 ```
 
 ## Resume and recovery

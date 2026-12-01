@@ -21,10 +21,10 @@ from pathlib import Path
 _ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_ROOT / "src"))
 sys.path.insert(0, str(_ROOT / "scripts"))
-sys.path.insert(0, str(_ROOT / "report"))
 
-from llm_review import call_llm  # noqa: E402
 from run_eval import parse_findings_from_review  # noqa: E402
+
+from torvalds_skill.report.llm_review import call_llm  # noqa: E402
 
 JUDGE_MODEL = "glm5.2"
 EVAL_FILE = _ROOT / "data" / "blind_eval_results.jsonl"

@@ -1,7 +1,7 @@
 """Shared finding-to-ground-truth-bug matching.
 
 Single source of truth for both report pipelines:
-- report/build_comparison.py (comparison.md)
+- src/torvalds_skill/report/build_comparison.py (comparison.md)
 - scripts/run_eval.py and scripts/render_cross.py (cross_matrix.md)
 """
 

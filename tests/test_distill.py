@@ -1130,7 +1130,7 @@ class TestPromptComponentization:
 
 
 class TestTriggerPatternsIntegration:
-    """Tests that trigger format matches report/trigger_patterns.py."""
+    """Tests that trigger format matches src/torvalds_skill/report/trigger_patterns.py."""
 
     def test_gpt_oss_format_in_prompt(self):
         """Verify gpt-oss trigger format is specified in prompts."""
@@ -1157,7 +1157,7 @@ class TestMistralExtractionFix:
         2. Bullets outside Level sections like "Key Definitions", "Reviewer Mindset"
         3. Any bold bullet not at column 0
         """
-        from report.trigger_patterns import extract_triggers_mistral
+        from torvalds_skill.report.trigger_patterns import extract_triggers_mistral
 
         content = """# Skill File
 
@@ -1212,7 +1212,7 @@ Some intro text.
         applies; the exact count varies per regeneration so only a lower bound
         is asserted.
         """
-        from report.trigger_patterns import extract_triggers
+        from torvalds_skill.report.trigger_patterns import extract_triggers
         from torvalds_skill.skill_paths import skill_path
 
         content = skill_path("mistral-small-4-119b").read_text()

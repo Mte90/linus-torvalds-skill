@@ -37,11 +37,11 @@ Budget-gate chunking:
   Over budget → chunked per-source-file review + merge; under → single call.
 
 Run from the repository root:
-  python3 report/run_review.py                    # skip existing, run missing
-  python3 report/run_review.py --force            # regenerate all six
-  python3 report/run_review.py --models glm5.2    # run only glm5.2
-  python3 report/run_review.py --parallel-models  # run models in parallel (risk: OOM)
-  python3 report/run_review.py --clean-logs       # remove .log files and exit
+  python3 src/torvalds_skill/report/run_review.py                    # skip existing, run missing
+  python3 src/torvalds_skill/report/run_review.py --force            # regenerate all six
+  python3 src/torvalds_skill/report/run_review.py --models glm5.2    # run only glm5.2
+  python3 src/torvalds_skill/report/run_review.py --parallel-models  # run models in parallel (risk: OOM)
+  python3 src/torvalds_skill/report/run_review.py --clean-logs       # remove .log files and exit
 """
 
 import argparse
@@ -58,11 +58,11 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 # Import skill_paths for skill file locations
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from torvalds_skill.skill_paths import skill_path as _skill_path
 
 # Configuration
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[3]
 TARGET = Path("/tmp/smallchat")
 REPORT_DIR = ROOT / "report"
 BASELINE_DIR = REPORT_DIR / "baseline"
@@ -496,7 +496,7 @@ def run_llm_call(
         result = subprocess.run(
             [
                 "python3",
-                "report/llm_review.py",
+                "src/torvalds_skill/report/llm_review.py",
                 "--model",
                 model_label,
                 "--prompt-file",
@@ -1455,7 +1455,7 @@ def generate_comparison_report():
     print()
     print(f"[{datetime.now().strftime('%H:%M:%S')}] Generating comparison report...")
     result = subprocess.run(
-        ["python3", "report/build_comparison.py"],
+        ["python3", "src/torvalds_skill/report/build_comparison.py"],
         capture_output=True,
         text=True,
     )

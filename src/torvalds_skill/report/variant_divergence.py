@@ -10,7 +10,7 @@ Analyzes SKILL.md, SKILL-GLM.md, and SKILL-Mistral.md to report:
 - Severity discrepancies (same trigger, different severity)
 
 Usage:
-    python3 report/variant_divergence.py
+    python3 src/torvalds_skill/report/variant_divergence.py
 """
 
 import re
@@ -19,7 +19,7 @@ from collections import defaultdict
 from pathlib import Path
 
 # Import skill_paths for skill file locations
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from torvalds_skill.skill_paths import skill_path as _skill_path
 
 
@@ -65,7 +65,7 @@ def count_themes(content: str) -> int:
 
 def extract_severity_labels(content: str) -> dict:
     """Extract severity label distribution."""
-    severities = defaultdict(int)
+    severities: defaultdict[str, int] = defaultdict(int)
     # Match both "- **Severity:** value" and "- **Severity** : value" formats
     for match in re.findall(r"- \*\*Severity[:\*]?\*\*[:\s]+(\S+)", content):
         severities[match] += 1

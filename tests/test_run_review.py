@@ -8,7 +8,9 @@ from unittest.mock import patch
 import pytest
 
 # Load run_review module
-spec = importlib.util.spec_from_file_location("run_review", "report/run_review.py")
+spec = importlib.util.spec_from_file_location(
+    "run_review", "src/torvalds_skill/report/run_review.py"
+)
 run_review = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(run_review)
 
