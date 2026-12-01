@@ -48,6 +48,7 @@ The skill adds the most value for mistral, which gained 4 critical finding(s) ex
 ### Severity Distribution (with-skill)
 
 ```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#d32f2f, #f57c00, #fbc02d, #9e9e9e"}}}%%
 xychart-beta
     title "Findings by severity per model (with-skill)"
     x-axis ["gpt-oss-120b", "glm5.2", "glm5.3", "deepseek-v4.1-flash", "mistral", "qwen3.8-27b"]
@@ -58,7 +59,7 @@ xychart-beta
     bar [1, 1, 0, 3, 2, 1]
 ```
 
-*Bar order within each model, left to right: CRITICAL, HIGH, MEDIUM, LOW (mermaid xychart has no legend).*
+*Red = CRITICAL, orange = HIGH, yellow = MEDIUM, gray = LOW.*
 
 
 ---
@@ -215,6 +216,7 @@ Which skill triggers fired in each review:
 For each model, comparing findings with the skill vs without (baseline):
 
 ```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#9e9e9e, #1f77b4"}}}%%
 xychart-beta
     title "Detection Score: baseline vs with-skill"
     x-axis ["gpt-oss-120b", "glm5.2", "glm5.3", "deepseek-v4.1-flash", "mistral", "qwen3.8-27b"]
@@ -223,7 +225,19 @@ xychart-beta
     bar [0.118, 0.148, 0.109, 0.111, 0.192, 0.203]
 ```
 
-*Bar order within each model: first = baseline, second = with-skill (mermaid xychart has no legend).*
+*Gray = baseline, blue = with-skill.*
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#9e9e9e, #1f77b4"}}}%%
+xychart-beta
+    title "Total findings: baseline vs with-skill"
+    x-axis ["gpt-oss-120b", "glm5.2", "glm5.3", "deepseek-v4.1-flash", "mistral", "qwen3.8-27b"]
+    y-axis "Findings" 0 --> 16
+    bar [11, 11, 15, 10, 8, 16]
+    bar [8, 11, 12, 11, 9, 16]
+```
+
+*Gray = baseline, blue = with-skill.*
 
 ### Critical Impact Summary
 

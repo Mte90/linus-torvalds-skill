@@ -167,6 +167,7 @@ Row means (per reviewing model across skills) and column means (per skill across
 ### Model Rankings (by row-mean Detection Score)
 
 ```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#1f77b4"}}}%%
 xychart-beta
     title "Row-mean Detection Score per model"
     x-axis ["mistral-small-4-119b", "glm5.3", "deepseek-v4.1-flash", "gpt-oss-120b", "qwen3.8-27b", "glm5.2"]
@@ -185,6 +186,16 @@ xychart-beta
 | 6 | glm5.2 | 0.04 | 1.0 | 0.02 |
 
 ### Skill Rankings (by column-mean Detection Score)
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2ca02c"}}}%%
+xychart-beta
+    title "Column-mean Detection Score per skill"
+    x-axis ["glm5.3", "mistral-small-4-119b", "deepseek-v4.1-flash", "qwen3.8-27b", "glm5.2", "gpt-oss-120b"]
+    y-axis "DS" 0 --> 1
+    bar [0.164, 0.122, 0.12, 0.099, 0.085, 0.079]
+```
+
 
 | Rank | Skill | Detection Score | Judge Mean | Rarity Score |
 |------|-------|-----------------|------------|--------------|
@@ -260,6 +271,26 @@ Ground-truth bugs: **43**
 | Skill | glm5.2 | 8 | 19% | 1 |
 | Skill | gpt-oss-120b | 7 | 16% | 0 |
 | Skill | deepseek-v4.1-flash | 7 | 16% | 0 |
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#f57c00"}}}%%
+xychart-beta
+    title "Distinct ground-truth bugs found per model"
+    x-axis ["mistral-small-4-119b", "gpt-oss-120b", "glm5.3", "glm5.2", "deepseek-v4.1-flash", "qwen3.8-27b"]
+    y-axis "Bugs" 0 --> 13
+    bar [13, 10, 8, 5, 5, 4]
+```
+
+
+```mermaid
+%%{init: {"themeVariables": {"xyChart": {"plotColorPalette": "#2ca02c"}}}%%
+xychart-beta
+    title "Distinct ground-truth bugs found per skill"
+    x-axis ["mistral-small-4-119b", "glm5.3", "qwen3.8-27b", "glm5.2", "gpt-oss-120b", "deepseek-v4.1-flash"]
+    y-axis "Bugs" 0 --> 11
+    bar [11, 10, 9, 8, 7, 7]
+```
+
 
 ### Bugs Found by Only One Model
 

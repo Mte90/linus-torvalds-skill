@@ -8,5 +8,6 @@
 | [models.md](./models.md) | Model variants, word counts, tradeoffs |
 | [divergence.md](./divergence.md) | Per-model divergence analysis of the skill variants |
 | [validation.md](./validation.md) | SmallChat validation (with-skill vs baseline methodology) |
+| [../report/README.md](../report/README.md) | What the report/ artifacts are and how to read them |
 | [soul/README.md](../soul/README.md) | What a soul document is and how to generate it |
 | [report/comparison.md](../report/comparison.md) | Three-model comparison with delta analysis |

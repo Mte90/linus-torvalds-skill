@@ -14,6 +14,7 @@ def grouped_bar_chart(
     categories: list[str],
     series: list[tuple[str, list[float]]],
     y_max: float | None = None,
+    colors: list[str] | None = None,
 ) -> str:
     """Emit a mermaid xychart-beta grouped bar chart as a fenced block.
 
@@ -23,15 +24,18 @@ def grouped_bar_chart(
         categories: Category names for the x-axis.
         series: (series name, values) pairs, one bar group per series. The
             name is not rendered — xychart has no legend, so callers must
-            state the series order in the surrounding markdown text.
+            state the series order (or colors) in the surrounding markdown.
         y_max: Upper y-axis bound. Defaults to the largest value.
+        colors: One hex color per series (e.g. ["#9e9e9e", "#1f77b4"]).
+            Without this, mermaid renders bars in a barely visible gray.
 
     Returns:
         A complete ```mermaid fenced block, ending with a newline.
 
     Raises:
         ValueError: If categories or series are empty, a series length does
-            not match the categories, or a title/label contains quotes.
+            not match the categories, colors do not match the series count,
+            or a title/label contains quotes.
     """
     if not categories:
         raise ValueError("grouped_bar_chart requires at least one category")
@@ -39,18 +43,29 @@ def grouped_bar_chart(
         raise ValueError("grouped_bar_chart requires at least one series")
     if '"' in title or '"' in y_label:
         raise ValueError("chart title and y-axis label must not contain double quotes")
+    if colors is not None and len(colors) != len(series):
+        raise ValueError(
+            f"got {len(colors)} colors for {len(series)} series — one color per series"
+        )
 
     all_values = [v for _name, values in series for v in values]
     if y_max is None:
         y_max = max(all_values, default=1.0) or 1.0
 
-    lines = [
-        "```mermaid",
-        "xychart-beta",
-        f'    title "{title}"',
-        "    x-axis [" + ", ".join(f'"{c}"' for c in categories) + "]",
-        f'    y-axis "{y_label}" 0 --> {y_max:g}',
-    ]
+    lines = ["```mermaid"]
+    if colors:
+        palette = ", ".join(colors)
+        lines.append(
+            f'%%{{init: {{"themeVariables": {{"xyChart": {{"plotColorPalette": "{palette}"}}}}}}%%'
+        )
+    lines.extend(
+        [
+            "xychart-beta",
+            f'    title "{title}"',
+            "    x-axis [" + ", ".join(f'"{c}"' for c in categories) + "]",
+            f'    y-axis "{y_label}" 0 --> {y_max:g}',
+        ]
+    )
     for name, values in series:
         if len(values) != len(categories):
             raise ValueError(

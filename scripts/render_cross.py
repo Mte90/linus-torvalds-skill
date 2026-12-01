@@ -1200,6 +1200,7 @@ def render_markdown(
                     )
                 ],
                 y_max=1.0,
+                colors=["#1f77b4"],
             )
         )
         lines.append("")
@@ -1211,6 +1212,25 @@ def render_markdown(
         lines.append(f"| {rank} | {model} | {ds:.2f} | {judge:.1f} | {rarity:.2f} |")
 
     lines.append("\n### Skill Rankings (by column-mean Detection Score)\n")
+
+    # Mermaid chart: column-mean DS per skill — the twin of the model chart.
+    if skill_ranked:
+        lines.append(
+            grouped_bar_chart(
+                "Column-mean Detection Score per skill",
+                "DS",
+                [skill for skill, _ds, _judge, _refusal in skill_ranked],
+                [
+                    (
+                        "column-mean DS",
+                        [round(ds, 3) for _skill, ds, _judge, _refusal in skill_ranked],
+                    )
+                ],
+                y_max=1.0,
+                colors=["#2ca02c"],
+            )
+        )
+        lines.append("")
     lines.append("| Rank | Skill | Detection Score | Judge Mean | Rarity Score |")
     lines.append("|------|-------|-----------------|------------|--------------|")
     for rank, (skill, ds, judge, _refusal) in enumerate(skill_ranked or [], 1):
@@ -1271,6 +1291,32 @@ def render_markdown(
         pct = len(hits_set) / total_bugs * 100 if total_bugs > 0 else 0
         excl = len(skill_exclusive.get(skill, set()))
         lines.append(f"| Skill | {skill} | {len(hits_set)} | {pct:.0f}% | {excl} |")
+
+    # Mermaid charts: distinct ground-truth bugs found per model / per skill.
+    model_bug_counts = sorted(((m, len(h)) for m, h in model_hits.items()), key=lambda x: -x[1])
+    if model_bug_counts:
+        lines.append("")
+        lines.append(
+            grouped_bar_chart(
+                "Distinct ground-truth bugs found per model",
+                "Bugs",
+                [m for m, _c in model_bug_counts],
+                [("bugs", [c for _m, c in model_bug_counts])],
+                colors=["#f57c00"],
+            )
+        )
+    skill_bug_counts = sorted(((s, len(h)) for s, h in skill_hits.items()), key=lambda x: -x[1])
+    if skill_bug_counts:
+        lines.append("")
+        lines.append(
+            grouped_bar_chart(
+                "Distinct ground-truth bugs found per skill",
+                "Bugs",
+                [s for s, _c in skill_bug_counts],
+                [("bugs", [c for _s, c in skill_bug_counts])],
+                colors=["#2ca02c"],
+            )
+        )
 
     lines.append("\n### Bugs Found by Only One Model\n")
     bug_finders: dict[str, list[str]] = {}

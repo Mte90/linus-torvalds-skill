@@ -259,12 +259,10 @@ def generate_markdown(
                 "Findings",
                 sev_models,
                 [(sev, per_severity[sev]) for sev in sev_order],
+                colors=["#d32f2f", "#f57c00", "#fbc02d", "#9e9e9e"],
             )
         )
-        lines.append(
-            "*Bar order within each model, left to right: CRITICAL, HIGH, MEDIUM, LOW "
-            "(mermaid xychart has no legend).*"
-        )
+        lines.append("*Red = CRITICAL, orange = HIGH, yellow = MEDIUM, gray = LOW.*")
         lines.append("")
 
     # Skill Generation Per Model section moved under Evidence (after Metrics Summary)
@@ -512,12 +510,34 @@ def generate_markdown(
                 ds_models,
                 [("baseline", ds_baseline_vals), ("with-skill", ds_skill_vals)],
                 y_max=1.0,
+                colors=["#9e9e9e", "#1f77b4"],
             )
         )
+        lines.append("*Gray = baseline, blue = with-skill.*")
+        lines.append("")
+
+    # Mermaid chart: raw finding counts, baseline vs with-skill. Unlike the DS
+    # chart this needs no benchmark data, so it renders even when DS is N/A.
+    cnt_models: list[str] = []
+    cnt_baseline: list[float] = []
+    cnt_skill: list[float] = []
+    for svb in skill_vs_baseline:
+        bt, st = svb["baseline_total"], svb["skill_total"]
+        if isinstance(bt, int) and isinstance(st, int):
+            cnt_models.append(svb["model"])
+            cnt_baseline.append(float(bt))
+            cnt_skill.append(float(st))
+    if cnt_models:
         lines.append(
-            "*Bar order within each model: first = baseline, second = with-skill "
-            "(mermaid xychart has no legend).*"
+            grouped_bar_chart(
+                "Total findings: baseline vs with-skill",
+                "Findings",
+                cnt_models,
+                [("baseline", cnt_baseline), ("with-skill", cnt_skill)],
+                colors=["#9e9e9e", "#1f77b4"],
+            )
         )
+        lines.append("*Gray = baseline, blue = with-skill.*")
         lines.append("")
 
     # Table 1: Totals and Skill Added Value

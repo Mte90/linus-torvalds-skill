@@ -63,3 +63,25 @@ class TestGroupedBarChart:
     def test_quote_in_title_raises(self):
         with pytest.raises(ValueError, match="double quotes"):
             grouped_bar_chart('T "x"', "y", ["a"], [("s", [1.0])])
+
+    def test_colors_emit_plot_color_palette_directive(self):
+        out = grouped_bar_chart(
+            "T",
+            "y",
+            ["a", "b"],
+            [("baseline", [1.0, 2.0]), ("skill", [3.0, 4.0])],
+            colors=["#9e9e9e", "#1f77b4"],
+        )
+        assert (
+            '%%{init: {"themeVariables": {"xyChart": '
+            '{"plotColorPalette": "#9e9e9e, #1f77b4"}}}%%' in out
+        )
+        assert out.index("%%{init:") < out.index("xychart-beta")
+
+    def test_no_colors_omit_directive(self):
+        out = grouped_bar_chart("T", "y", ["a"], [("s", [1.0])])
+        assert "%%{init" not in out
+
+    def test_color_count_mismatch_raises(self):
+        with pytest.raises(ValueError, match="2 colors for 1 series"):
+            grouped_bar_chart("T", "y", ["a"], [("s", [1.0])], colors=["#111111", "#222222"])

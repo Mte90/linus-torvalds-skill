@@ -52,6 +52,7 @@ These files are not generated and should be edited directly:
 - `src/torvalds_skill/report/*.py` — review orchestration and comparison generation
 - `data/interviews/*.md` — interview transcripts (source data)
 - `README.md`, `docs/*.md` — documentation
+- `report/README.md`, `soul/README.md` — artifact-folder guides (the only hand-editable files in generated-artifact folders)
 - `todo.md` — task tracking
 - `CHANGELOG.md` — changelog
 
