@@ -3,6 +3,7 @@
 from datetime import UTC, datetime
 from pathlib import Path
 
+from torvalds_skill.mermaid_charts import grouped_bar_chart
 from torvalds_skill.profiles import get_profile
 from torvalds_skill.provenance import (
     EvalProvenance,
@@ -236,6 +237,36 @@ def generate_markdown(
         "reflect one model's opinion of review quality: use them to break ties, not to rank.\n"
     )
 
+    # Mermaid chart: severity distribution per model (with-skill arm).
+    # xychart has no legend, so the series order is stated in the caption.
+    sev_order = ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
+    sev_models: list[str] = []
+    per_severity: dict[str, list[float]] = {sev: [] for sev in sev_order}
+    for model_key in model_names:
+        skill_m = metrics.get(model_key, {}).get("skill", {})
+        counts = {sev: skill_m.get(sev) for sev in sev_order}
+        if all(isinstance(c, int) for c in counts.values()):
+            sev_models.append(model_key)
+            for sev in sev_order:
+                per_severity[sev].append(counts[sev])
+    if sev_models:
+        lines.append("")
+        lines.append("### Severity Distribution (with-skill)")
+        lines.append("")
+        lines.append(
+            grouped_bar_chart(
+                "Findings by severity per model (with-skill)",
+                "Findings",
+                sev_models,
+                [(sev, per_severity[sev]) for sev in sev_order],
+            )
+        )
+        lines.append(
+            "*Bar order within each model, left to right: CRITICAL, HIGH, MEDIUM, LOW "
+            "(mermaid xychart has no legend).*"
+        )
+        lines.append("")
+
     # Skill Generation Per Model section moved under Evidence (after Metrics Summary)
     lines.append("")
     lines.append("---")
@@ -458,6 +489,36 @@ def generate_markdown(
     lines.append("")
     lines.append("For each model, comparing findings with the skill vs without (baseline):")
     lines.append("")
+
+    # Mermaid chart: DS baseline vs with-skill. xychart has no legend, so the
+    # series order is stated in the caption below the chart.
+    ds_models: list[str] = []
+    ds_baseline_vals: list[float] = []
+    ds_skill_vals: list[float] = []
+    for model_name in model_names:
+        base_m = (benchmark_metrics or {}).get(f"{model_name}_baseline", {})
+        skill_m = (benchmark_metrics or {}).get(f"{model_name}_skill", {})
+        base_ds = base_m.get("ds")
+        skill_ds = skill_m.get("ds")
+        if isinstance(base_ds, int | float) and isinstance(skill_ds, int | float):
+            ds_models.append(model_name)
+            ds_baseline_vals.append(round(float(base_ds), 3))
+            ds_skill_vals.append(round(float(skill_ds), 3))
+    if ds_models:
+        lines.append(
+            grouped_bar_chart(
+                "Detection Score: baseline vs with-skill",
+                "DS",
+                ds_models,
+                [("baseline", ds_baseline_vals), ("with-skill", ds_skill_vals)],
+                y_max=1.0,
+            )
+        )
+        lines.append(
+            "*Bar order within each model: first = baseline, second = with-skill "
+            "(mermaid xychart has no legend).*"
+        )
+        lines.append("")
 
     # Table 1: Totals and Skill Added Value
     lines.append("### Critical Impact Summary")

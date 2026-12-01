@@ -45,6 +45,22 @@ The skill adds the most value for mistral, which gained 4 critical finding(s) ex
 **DS is the primary metric.** Detection Score combines precision and recall against ground-truth bug matches, so it drives every ranking in this report. Judge scores reflect one model's opinion of review quality: use them to break ties, not to rank.
 
 
+### Severity Distribution (with-skill)
+
+```mermaid
+xychart-beta
+    title "Findings by severity per model (with-skill)"
+    x-axis ["gpt-oss-120b", "glm5.2", "glm5.3", "deepseek-v4.1-flash", "mistral", "qwen3.8-27b"]
+    y-axis "Findings" 0 --> 11
+    bar [3, 3, 2, 2, 4, 3]
+    bar [3, 5, 8, 5, 1, 11]
+    bar [1, 2, 2, 1, 2, 1]
+    bar [1, 1, 0, 3, 2, 1]
+```
+
+*Bar order within each model, left to right: CRITICAL, HIGH, MEDIUM, LOW (mermaid xychart has no legend).*
+
+
 ---
 
 ## Skill Generation Per Model
@@ -197,6 +213,17 @@ Which skill triggers fired in each review:
 ## With-Skill vs Baseline Comparison
 
 For each model, comparing findings with the skill vs without (baseline):
+
+```mermaid
+xychart-beta
+    title "Detection Score: baseline vs with-skill"
+    x-axis ["gpt-oss-120b", "glm5.2", "glm5.3", "deepseek-v4.1-flash", "mistral", "qwen3.8-27b"]
+    y-axis "DS" 0 --> 1
+    bar [0.148, 0.222, 0.172, 0.151, 0.078, 0.373]
+    bar [0.118, 0.148, 0.109, 0.111, 0.192, 0.203]
+```
+
+*Bar order within each model: first = baseline, second = with-skill (mermaid xychart has no legend).*
 
 ### Critical Impact Summary
 

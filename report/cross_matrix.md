@@ -166,6 +166,15 @@ Row means (per reviewing model across skills) and column means (per skill across
 
 ### Model Rankings (by row-mean Detection Score)
 
+```mermaid
+xychart-beta
+    title "Row-mean Detection Score per model"
+    x-axis ["mistral-small-4-119b", "glm5.3", "deepseek-v4.1-flash", "gpt-oss-120b", "qwen3.8-27b", "glm5.2"]
+    y-axis "DS" 0 --> 1
+    bar [0.184, 0.161, 0.136, 0.099, 0.045, 0.044]
+```
+
+
 | Rank | Model | Detection Score | Judge Mean | Rarity Score |
 |------|-------|-----------------|------------|--------------|
 | 1 | mistral-small-4-119b | 0.18 | 1.6 | 0.16 |

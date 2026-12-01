@@ -37,6 +37,7 @@ from torvalds_skill.matching import (  # noqa: E402
     finding_identity,
     match_finding_to_bug,
 )
+from torvalds_skill.mermaid_charts import grouped_bar_chart  # noqa: E402
 from torvalds_skill.provenance import (  # noqa: E402
     EvalProvenance,
 )
@@ -1184,6 +1185,25 @@ def render_markdown(
         )
 
     lines.append("\n### Model Rankings (by row-mean Detection Score)\n")
+
+    # Mermaid chart: row-mean DS per model as a headline above the detail table.
+    if model_ranked:
+        lines.append(
+            grouped_bar_chart(
+                "Row-mean Detection Score per model",
+                "DS",
+                [model for model, _ds, _judge, _refusal in model_ranked],
+                [
+                    (
+                        "row-mean DS",
+                        [round(ds, 3) for _model, ds, _judge, _refusal in model_ranked],
+                    )
+                ],
+                y_max=1.0,
+            )
+        )
+        lines.append("")
+
     lines.append("| Rank | Model | Detection Score | Judge Mean | Rarity Score |")
     lines.append("|------|-------|-----------------|------------|--------------|")
     for rank, (model, ds, judge, _refusal) in enumerate(model_ranked or [], 1):
