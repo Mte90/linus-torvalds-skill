@@ -259,10 +259,10 @@ def generate_markdown(
                 "Findings",
                 sev_models,
                 [(sev, per_severity[sev]) for sev in sev_order],
-                colors=["#d32f2f", "#f57c00", "#fbc02d", "#9e9e9e"],
+                colors=["#d32f2f", "#f57c00", "#fbc02d", "#2e7d32"],
             )
         )
-        lines.append("*Red = CRITICAL, orange = HIGH, yellow = MEDIUM, gray = LOW.*")
+        lines.append("*Red = CRITICAL, orange = HIGH, yellow = MEDIUM, green = LOW.*")
         lines.append("")
 
     # Skill Generation Per Model section moved under Evidence (after Metrics Summary)
@@ -510,10 +510,10 @@ def generate_markdown(
                 ds_models,
                 [("baseline", ds_baseline_vals), ("with-skill", ds_skill_vals)],
                 y_max=1.0,
-                colors=["#9e9e9e", "#1f77b4"],
+                colors=["#93c5fd", "#1f77b4"],
             )
         )
-        lines.append("*Gray = baseline, blue = with-skill.*")
+        lines.append("*Light blue = baseline, dark blue = with-skill.*")
         lines.append("")
 
     # Mermaid chart: raw finding counts, baseline vs with-skill. Unlike the DS
@@ -534,10 +534,10 @@ def generate_markdown(
                 "Findings",
                 cnt_models,
                 [("baseline", cnt_baseline), ("with-skill", cnt_skill)],
-                colors=["#9e9e9e", "#1f77b4"],
+                colors=["#93c5fd", "#1f77b4"],
             )
         )
-        lines.append("*Gray = baseline, blue = with-skill.*")
+        lines.append("*Light blue = baseline, dark blue = with-skill.*")
         lines.append("")
 
     # Table 1: Totals and Skill Added Value

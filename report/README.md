@@ -25,7 +25,7 @@ Everything in this folder is **generated** — never edit the files directly; ed
 ## How to read the numbers
 
 - **DS (Detection Score)** is the primary metric: harmonic mean of precision and recall against ground-truth bug matches. It drives every ranking. Judge scores are one model's opinion of review quality — use them to break ties, not to rank.
-- **Bar colors in the charts**: gray = baseline, blue = with-skill; red/orange/yellow/gray = CRITICAL/HIGH/MEDIUM/LOW; blue = models, green = skills, orange = distinct bugs found.
+- **Bar colors in the charts**: light blue = baseline, dark blue = with-skill; red/orange/yellow/green = CRITICAL/HIGH/MEDIUM/LOW; blue = models, green = skills, orange = distinct bugs found.
 - **Row-mean vs column-mean** in `cross_matrix.md`: row-mean DS averages one reviewing model across all skills; column-mean DS averages one skill across all models that used it.
 - **Native pairing**: a model reviewing with its own skill (`A × A`).
 

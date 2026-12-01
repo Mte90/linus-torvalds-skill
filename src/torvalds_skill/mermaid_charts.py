@@ -26,7 +26,7 @@ def grouped_bar_chart(
             name is not rendered — xychart has no legend, so callers must
             state the series order (or colors) in the surrounding markdown.
         y_max: Upper y-axis bound. Defaults to the largest value.
-        colors: One hex color per series (e.g. ["#9e9e9e", "#1f77b4"]).
+        colors: One hex color per series (e.g. ["#93c5fd", "#1f77b4"]).
             Without this, mermaid renders bars in a barely visible gray.
 
     Returns:
