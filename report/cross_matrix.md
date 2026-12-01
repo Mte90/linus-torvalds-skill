@@ -1,8 +1,6 @@
 # Cross-Model Evaluation Matrix
 
-Diagonal data from `data/eval_results.jsonl`, cross-data from `data/eval_results_cross.jsonl`.
-
-Dataset: 45 diff scenarios = 25 buggy, 15 clean (no findings expected), 5 refuse-to-conclude (correct answer is uncertainty).
+Source: full SmallChat review ([data/eval_results_codebase.jsonl](data/eval_results_codebase.jsonl)) scored against 43 ground-truth bugs from [benchmark.jsonl](data/benchmark.jsonl).
 
 Judge: GLM5.2, a fixed external model applied at generation time (`--judge-model`). It also reviews here, so judge scores may carry self-preference.
 
@@ -10,7 +8,7 @@ Judge: GLM5.2, a fixed external model applied at generation time (`--judge-model
 
 ## About this report
 
-This report answers: **which model+skill combination detects bugs best?** It is a cross-model evaluation on 45 synthetic diffs.
+This report answers: **which model+skill combination detects bugs best?** It is a cross-model evaluation on the real SmallChat codebase (43 ground-truth bugs).
 
 Three roles are at play:
 
@@ -26,43 +24,43 @@ A **pairing** is one reviewer model plus one skill, written `A × B`: reviewer `
 
 **Most bugs found**
 
-- `qwen3.8-27b` × `qwen3.8-27b` — **24 of 25** real bugs. 143 findings: 24 matched a real bug, 53 were a duplicate, 66 matched nothing.
+- `mistral-small-4-119b` × `glm5.3` — **7 of 43** real bugs. 19 findings: 7 matched a real bug, 4 were a duplicate, 8 matched nothing.
 
 **Cleanest review (Detection Score)**
 
 Detection Score weighs bugs found against findings that were not bugs, so a review that buries real bugs in noise scores lower than its bug count suggests.
 
-- Highest: `gpt-oss-120b` × `glm5.2` — 0.43, from 67 findings: 20 matched a real bug, 17 were a duplicate, 30 matched nothing.
-- The bug-count leader lands lower (143 findings: 24 matched a real bug, 53 were a duplicate, 66 matched nothing) because it pays for the extra bugs with more wrong findings.
+- Highest: `mistral-small-4-119b` × `qwen3.8-27b` — 0.24, from 15 findings: 7 matched a real bug, 1 was a duplicate, 7 matched nothing.
+- The bug-count leader lands lower (19 findings: 7 matched a real bug, 4 were a duplicate, 8 matched nothing) because it pays for the extra bugs with more wrong findings.
 
 **Best-written review (judge score)**
 
 A separate judge model (GLM5.2) rates the write-up for clarity, prioritisation, justification and actionability. It never checks whether a finding is a real bug, so a well-argued review of nothing scores well.
 
-- Highest: `qwen3.8-27b` × `qwen3.8-27b` *(native)* — 1.6/2, while finding 24 of 25 real bugs.
+- Highest: `gpt-oss-120b` × `qwen3.8-27b` — 2.0/2, while finding 0 of 43 real bugs.
 
 **Most serious bugs**
 
 Serious bugs are the ones marked `reject`-severity: a reviewer would block a merge over them.
 
-- Tied at **2** bugs across 4 pairings — `mistral-small-4-119b` × {`mistral-small-4-119b`}; `qwen3.8-27b` × {`qwen3.8-27b`}; `gpt-oss-120b` × {`glm5.2`, `mistral-small-4-119b`}.
+- Tied at **2** bugs across 7 pairings — `gpt-oss-120b` × {`glm5.3`, `deepseek-v4.1-flash`}; `glm5.2` × {`glm5.3`}; `deepseek-v4.1-flash` × {`qwen3.8-27b`}; `glm5.3` × {`glm5.3`, `glm5.2`}; `mistral-small-4-119b` × {`gpt-oss-120b`}.
 
 **Across the whole matrix**
 
-- Best reviewer, counting every bug it found with any of its skills: `qwen3.8-27b` — **24 of 25** (96%). This rewards breadth, so a noisy reviewer can win here.
-- Best skill, counting every bug any reviewer found while using it: `qwen3.8-27b` — **24 of 25** (96%).
-- Consensus over 4 models: 11 bugs found by all of them (easy to spot), 1 by exactly one (contestable), 1 by none.
+- Best reviewer, counting every bug it found with any of its skills: `mistral-small-4-119b` — **13 of 43** (30%). This rewards breadth, so a noisy reviewer can win here.
+- Best skill, counting every bug any reviewer found while using it: `mistral-small-4-119b` — **11 of 43** (26%).
+- Consensus over 6 models: 4 bugs found by all of them (easy to spot), 6 by exactly one (contestable), 27 by none.
 
 **Native skill or a borrowed one**
 
 Delta = the model's own skill minus the average of its three borrowed skills. Negative means borrowing another model's skill scored better.
 
-- Borrowed skills beat the native one for all 1 models. Widest gap: `gpt-oss-120b` — own skill 0.35 vs borrowed 0.43.
-- Best skill per model: 3 of 4 models do best with their own skill, 1 with a borrowed one.
+- Own skill wins for 2 of 6 models, a borrowed skill for 4.
+- Best skill per model: 1 of 6 models do best with their own skill, 5 with a borrowed one.
 
-**How much to trust this:** 25 bugs is a small sample: one extra bug moves Detection Score by about 0.04, so gaps under ~0.05 are ties.
+**How much to trust this:** 43 bugs is a small sample: one extra bug moves Detection Score by about 0.02, so gaps under ~0.05 are ties.
 
-Baseline-vs-skill (does a skill help or hurt a model at all?) is in [report/comparison.md](report/comparison.md). The two reports use different datasets, so do not compare numbers across them.
+Baseline-vs-skill (does a skill help or hurt a model at all?) is in [report/comparison.md](report/comparison.md). Both reports use the same codebase.
 
 
 ---
@@ -71,56 +69,66 @@ Baseline-vs-skill (does a skill help or hurt a model at all?) is in [report/comp
 
 Rows = skill applied to the reviewer; columns = reviewer model. Each cell shows Detection Score (DS). `*(native)*` marks diagonal pairings (model == skill). The highest DS in the matrix is shown in **bold** with a ★.
 
-**Note**: n=45 scenarios (25 buggy), 1 run per cell; intra-skill Detection Score differences of ~0.03 are not significant.
+**Note**: n=43 ground-truth bugs, 1 run per cell; intra-skill Detection Score differences of ~0.03 are not significant.
 
-| Skill \\ Model | glm5.2 | gpt-oss-120b | mistral-small-4-119b | qwen3.8-27b |
-|---|---|---|---|---|
-| **glm5.2** | DS=0.30 *(native)* | **DS=0.43 ★** | — | — |
-| **gpt-oss-120b** | — | DS=0.35 *(native)* | — | — |
-| **mistral-small-4-119b** | — | DS=0.43 | DS=0.33 *(native)* | — |
-| **qwen3.8-27b** | — | — | — | DS=0.29 *(native)* |
-| **No skill (baseline)** | DS=0.30 | DS=0.40 | DS=0.30 | DS=0.31 |
+| Skill \\ Model | deepseek-v4.1-flash | glm5.2 | glm5.3 | gpt-oss-120b | mistral-small-4-119b | qwen3.8-27b |
+|---|---|---|---|---|---|---|
+| **deepseek-v4.1-flash** | DS=0.12 *(native)* | DS=0.08 | DS=0.14 | DS=0.19 | DS=0.07 | DS=0.11 |
+| **glm5.2** | DS=0.08 | DS=0.00 *(native)* | DS=0.11 | DS=0.05 | DS=0.20 | DS=0.08 |
+| **glm5.3** | DS=0.15 | DS=0.18 | DS=0.19 *(native)* | DS=0.16 | DS=0.23 | DS=0.08 |
+| **gpt-oss-120b** | DS=0.15 | DS=0.00 | DS=0.16 | DS=0.00 *(native)* | DS=0.16 | DS=0.00 |
+| **mistral-small-4-119b** | DS=0.14 | DS=0.00 | DS=0.19 | DS=0.20 | DS=0.20 *(native)* | DS=0.00 |
+| **qwen3.8-27b** | DS=0.19 | DS=0.00 | DS=0.16 | DS=0.00 | **DS=0.24 ★** | DS=0.00 *(native)* |
+| **No skill (baseline)** | DS=0.15 | DS=0.00 | DS=0.17 | DS=0.00 | DS=0.17 | DS=0.04 |
 
 
 ### Judge Score Matrix (J, 0-2 scale)
 
 Rows = skill applied, columns = reviewer model. Judge scores only (J, 0–2 scale). The highest J in the matrix is shown in **bold** with a ★. Note: J does not affect DS.
 
-| Skill \\ Model | glm5.2 | gpt-oss-120b | mistral-small-4-119b | qwen3.8-27b |
-|---|---|---|---|---|
-| **glm5.2** | J=1.4/2 *(native)* | J=1.2/2 | — | — |
-| **gpt-oss-120b** | — | J=0.9/2 *(native)* | — | — |
-| **mistral-small-4-119b** | — | J=1.0/2 | J=1.3/2 *(native)* | — |
-| **qwen3.8-27b** | — | — | — | **J=1.6/2 *(native)* ★** |
-| **No skill (baseline)** | J=1.8/2 | J=1.0/2 | J=1.8/2 | J=1.6/2 |
+| Skill \\ Model | deepseek-v4.1-flash | glm5.2 | glm5.3 | gpt-oss-120b | mistral-small-4-119b | qwen3.8-27b |
+|---|---|---|---|---|---|---|
+| **deepseek-v4.1-flash** | **J=2.0/2 *(native)* ★** | J=0.0/2 | J=1.6/2 | J=0.2/2 | J=1.7/2 | J=2.0/2 |
+| **glm5.2** | J=0.2/2 | J=1.2/2 *(native)* | J=1.2/2 | J=1.0/2 | J=1.7/2 | J=1.6/2 |
+| **glm5.3** | J=1.9/2 | J=0.0/2 | J=1.5/2 *(native)* | J=1.7/2 | J=1.4/2 | J=1.9/2 |
+| **gpt-oss-120b** | J=0.0/2 | J=1.6/2 | J=1.4/2 | J=1.2/2 *(native)* | J=1.8/2 | J=0.0/2 |
+| **mistral-small-4-119b** | J=1.8/2 | **J=2.0/2 ★** | J=1.5/2 | J=1.0/2 | J=1.5/2 *(native)* | J=1.8/2 |
+| **qwen3.8-27b** | J=1.9/2 | J=1.3/2 | J=1.2/2 | **J=2.0/2 ★** | J=1.9/2 | J=1.8/2 *(native)* |
+| **No skill (baseline)** | J=1.9/2 | J=2.0/2 | J=1.5/2 | J=1.8/2 | J=1.8/2 | J=1.8/2 |
 
 
 *DS = Detection Score (precision-weighted recall). J = Judge Score (0–3 quality rating by GLM5.2). Cells use `reviewer × skill` notation. Bold ★ marks the best Detection Score.*
+
+**Unlocatable findings**: 43 finding(s) in this run cite no line number. They cannot be matched against a ground-truth bug and are counted as false positives.
 
 ## Precision Matrix
 
 Rows = skill applied, columns = reviewing model. Fraction of reported findings that matched a real bug — higher is better; low values flag noisy reviewers.
 
-| Skill \\ Model | glm5.2 | gpt-oss-120b | mistral-small-4-119b | qwen3.8-27b |
-|---|---|---|---|---|
-| glm5.2 | 0.19 | 0.30 | — | — |
-| gpt-oss-120b | — | 0.23 | — | — |
-| mistral-small-4-119b | — | 0.30 | 0.22 | — |
-| qwen3.8-27b | — | — | — | 0.17 |
-| No skill (baseline) | 0.18 | 0.28 | 0.19 | 0.18 |
+| Skill \\ Model | deepseek-v4.1-flash | glm5.2 | glm5.3 | gpt-oss-120b | mistral-small-4-119b | qwen3.8-27b |
+|---|---|---|---|---|---|---|
+| deepseek-v4.1-flash | 0.38 | 0.29 | 0.29 | 0.56 | 0.18 | 0.30 |
+| glm5.2 | 0.25 | 0.00 | 0.30 | 1.00 | 0.33 | 0.25 |
+| glm5.3 | 0.33 | 0.42 | 0.32 | 0.57 | 0.37 | 0.20 |
+| gpt-oss-120b | 0.36 | 0.00 | 0.28 | 0.00 | 0.26 | 0.00 |
+| mistral-small-4-119b | 0.27 | 0.00 | 0.32 | 0.62 | 0.38 | 0.00 |
+| qwen3.8-27b | 0.50 | 0.00 | 0.28 | 0.00 | 0.47 | 0.00 |
+| No skill (baseline) | 0.36 | 0.00 | 0.31 | 0.00 | 0.33 | 0.11 |
 
 
 ## Recall Matrix
 
-Rows = skill applied, columns = reviewing model. Matched findings per buggy diff scenario (25 ground-truth bugs) — higher is better.
+Rows = skill applied, columns = reviewing model. Matched findings per ground-truth bug (43 ground-truth bugs) — higher is better.
 
-| Skill \\ Model | glm5.2 | gpt-oss-120b | mistral-small-4-119b | qwen3.8-27b |
-|---|---|---|---|---|
-| glm5.2 | 0.76 | 0.80 | — | — |
-| gpt-oss-120b | — | 0.72 | — | — |
-| mistral-small-4-119b | — | 0.76 | 0.60 | — |
-| qwen3.8-27b | — | — | — | 0.96 |
-| No skill (baseline) | 0.84 | 0.72 | 0.68 | 0.96 |
+| Skill \\ Model | deepseek-v4.1-flash | glm5.2 | glm5.3 | gpt-oss-120b | mistral-small-4-119b | qwen3.8-27b |
+|---|---|---|---|---|---|---|
+| deepseek-v4.1-flash | 0.07 | 0.05 | 0.09 | 0.12 | 0.05 | 0.07 |
+| glm5.2 | 0.05 | 0.00 | 0.07 | 0.02 | 0.14 | 0.05 |
+| glm5.3 | 0.09 | 0.12 | 0.14 | 0.09 | 0.16 | 0.05 |
+| gpt-oss-120b | 0.09 | 0.00 | 0.12 | 0.00 | 0.12 | 0.00 |
+| mistral-small-4-119b | 0.09 | 0.00 | 0.14 | 0.12 | 0.14 | 0.00 |
+| qwen3.8-27b | 0.12 | 0.00 | 0.12 | 0.00 | 0.16 | 0.00 |
+| No skill (baseline) | 0.09 | 0.00 | 0.12 | 0.00 | 0.12 | 0.02 |
 
 
 ## Native Pairing Ranking (model == skill)
@@ -129,18 +137,20 @@ Diagonal cells only — each model using its own skill.
 
 | Model | Detection Score | Bugs Found | Judge Score |
 |-------|-----------------|------------|-------------|
-| gpt-oss-120b | 0.35 | 18/25 | 0.9/2 |
-| mistral-small-4-119b | 0.33 | 15/25 | 1.3/2 |
-| glm5.2 | 0.30 | 19/25 | 1.4/2 |
-| qwen3.8-27b | 0.29 | 24/25 | 1.6/2 |
+| mistral-small-4-119b | 0.20 | 6/43 | 1.5/2 |
+| glm5.3 | 0.19 | 6/43 | 1.5/2 |
+| deepseek-v4.1-flash | 0.12 | 3/43 | 2.0/2 |
+| glm5.2 | 0.00 | 0/43 | 1.2/2 |
+| gpt-oss-120b | 0.00 | 0/43 | 1.2/2 |
+| qwen3.8-27b | 0.00 | 0/43 | 1.8/2 |
 
 ## Best Pairing by Metric
 
 The best pairing(s) for each headline metric (ties shown).
 
-- **Best Detection Score**: gpt-oss-120b × glm5.2 (DS=0.43)
+- **Best Detection Score**: mistral-small-4-119b × qwen3.8-27b (DS=0.24)
 
-- **Best Judge Score**: qwen3.8-27b × qwen3.8-27b *(native)* (J=1.6/2)
+- **Best Judge Score** (tie): gpt-oss-120b × qwen3.8-27b, glm5.2 × mistral-small-4-119b, deepseek-v4.1-flash × deepseek-v4.1-flash (J=2.0/2)
 
 
 ---
@@ -149,28 +159,32 @@ The best pairing(s) for each headline metric (ties shown).
 
 Row means (per reviewing model across skills) and column means (per skill across models).
 
-**Best Model**: gpt-oss-120b (row-mean DS=0.40, judge=1.1)
+**Best Model**: mistral-small-4-119b (row-mean DS=0.18, judge=1.6)
 
-**Best Skill**: mistral-small-4-119b (column-mean DS=0.38, judge=1.1)
+**Best Skill**: glm5.3 (column-mean DS=0.16, judge=1.4)
 
 
 ### Model Rankings (by row-mean Detection Score)
 
 | Rank | Model | Detection Score | Judge Mean | Rarity Score |
 |------|-------|-----------------|------------|--------------|
-| 1 | gpt-oss-120b | 0.40 | 1.1 | 0.26 |
-| 2 | mistral-small-4-119b | 0.33 | 1.3 | 0.16 |
-| 3 | glm5.2 | 0.30 | 1.4 | 0.22 |
-| 4 | qwen3.8-27b | 0.29 | 1.6 | 0.32 |
+| 1 | mistral-small-4-119b | 0.18 | 1.6 | 0.16 |
+| 2 | glm5.3 | 0.16 | 1.4 | 0.07 |
+| 3 | deepseek-v4.1-flash | 0.14 | 1.3 | 0.02 |
+| 4 | gpt-oss-120b | 0.10 | 1.2 | 0.09 |
+| 5 | qwen3.8-27b | 0.04 | 1.5 | 0.02 |
+| 6 | glm5.2 | 0.04 | 1.0 | 0.02 |
 
 ### Skill Rankings (by column-mean Detection Score)
 
 | Rank | Skill | Detection Score | Judge Mean | Rarity Score |
 |------|-------|-----------------|------------|--------------|
-| 1 | mistral-small-4-119b | 0.38 | 1.1 | 0.24 |
-| 2 | glm5.2 | 0.37 | 1.3 | 0.28 |
-| 3 | gpt-oss-120b | 0.35 | 0.9 | 0.21 |
-| 4 | qwen3.8-27b | 0.29 | 1.6 | 0.32 |
+| 1 | glm5.3 | 0.16 | 1.4 | 0.11 |
+| 2 | mistral-small-4-119b | 0.12 | 1.6 | 0.13 |
+| 3 | deepseek-v4.1-flash | 0.12 | 1.2 | 0.06 |
+| 4 | qwen3.8-27b | 0.10 | 1.7 | 0.09 |
+| 5 | glm5.2 | 0.09 | 1.2 | 0.09 |
+| 6 | gpt-oss-120b | 0.08 | 1.0 | 0.04 |
 
 ---
 
@@ -178,60 +192,103 @@ Row means (per reviewing model across skills) and column means (per skill across
 
 How many ground-truth bugs each pairing, model, and skill actually found, broken down by severity and category. Raw counts — no precision penalty.
 
-Ground-truth bugs: **25**
+Ground-truth bugs: **43**
 
 ### Bugs Found per Pairing (findings classified)
 
 | Model | Skill | TP | Duplicates | Unmatched | Total findings |
 |-------|-------|----|------------|-----------|----------------|
-| qwen3.8-27b | qwen3.8-27b *(native)* | 24 | 53 | 66 | 143 |
-| gpt-oss-120b | glm5.2 | 20 | 17 | 30 | 67 |
-| glm5.2 | glm5.2 *(native)* | 19 | 20 | 62 | 101 |
-| gpt-oss-120b | mistral-small-4-119b | 19 | 19 | 26 | 64 |
-| gpt-oss-120b | gpt-oss-120b *(native)* | 18 | 16 | 45 | 79 |
-| mistral-small-4-119b | mistral-small-4-119b *(native)* | 15 | 16 | 36 | 67 |
+| mistral-small-4-119b | glm5.3 | 7 | 4 | 8 | 19 |
+| mistral-small-4-119b | qwen3.8-27b | 7 | 1 | 7 | 15 |
+| glm5.3 | glm5.3 *(native)* | 6 | 4 | 9 | 19 |
+| glm5.3 | mistral-small-4-119b | 6 | 3 | 10 | 19 |
+| mistral-small-4-119b | mistral-small-4-119b *(native)* | 6 | 2 | 8 | 16 |
+| mistral-small-4-119b | glm5.2 | 6 | 2 | 10 | 18 |
+| gpt-oss-120b | mistral-small-4-119b | 5 | 1 | 2 | 8 |
+| gpt-oss-120b | deepseek-v4.1-flash | 5 | 2 | 2 | 9 |
+| glm5.2 | glm5.3 | 5 | 1 | 6 | 12 |
+| deepseek-v4.1-flash | qwen3.8-27b | 5 | 1 | 4 | 10 |
+| glm5.3 | gpt-oss-120b | 5 | 5 | 8 | 18 |
+| glm5.3 | qwen3.8-27b | 5 | 4 | 9 | 18 |
+| mistral-small-4-119b | gpt-oss-120b | 5 | 3 | 11 | 19 |
+| gpt-oss-120b | glm5.3 | 4 | 0 | 3 | 7 |
+| deepseek-v4.1-flash | gpt-oss-120b | 4 | 2 | 5 | 11 |
+| deepseek-v4.1-flash | glm5.3 | 4 | 3 | 5 | 12 |
+| deepseek-v4.1-flash | mistral-small-4-119b | 4 | 5 | 6 | 15 |
+| glm5.3 | deepseek-v4.1-flash | 4 | 2 | 8 | 14 |
+| deepseek-v4.1-flash | deepseek-v4.1-flash *(native)* | 3 | 1 | 4 | 8 |
+| qwen3.8-27b | deepseek-v4.1-flash | 3 | 1 | 6 | 10 |
+| glm5.3 | glm5.2 | 3 | 2 | 5 | 10 |
+| qwen3.8-27b | glm5.2 | 2 | 0 | 6 | 8 |
+| mistral-small-4-119b | deepseek-v4.1-flash | 2 | 1 | 8 | 11 |
+| glm5.2 | deepseek-v4.1-flash | 2 | 2 | 3 | 7 |
+| deepseek-v4.1-flash | glm5.2 | 2 | 1 | 5 | 8 |
+| qwen3.8-27b | glm5.3 | 2 | 2 | 6 | 10 |
+| gpt-oss-120b | glm5.2 | 1 | 0 | 0 | 1 |
+| gpt-oss-120b | gpt-oss-120b *(native)* | 0 | 0 | 1 | 1 |
+| glm5.2 | glm5.2 *(native)* | 0 | 0 | 8 | 8 |
+| qwen3.8-27b | qwen3.8-27b *(native)* | 0 | 0 | 1 | 1 |
+| gpt-oss-120b | qwen3.8-27b | 0 | 0 | 1 | 1 |
+| glm5.2 | gpt-oss-120b | 0 | 0 | 12 | 12 |
+| glm5.2 | mistral-small-4-119b | 0 | 0 | 1 | 1 |
+| qwen3.8-27b | gpt-oss-120b | 0 | 0 | 1 | 1 |
+| qwen3.8-27b | mistral-small-4-119b | 0 | 0 | 1 | 1 |
+| glm5.2 | qwen3.8-27b | 0 | 0 | 14 | 14 |
 
 ### Bugs Found per Model and per Skill
 
 | Group | Name | Total Found | Coverage | Exclusive |
 |-------|------|-------------|----------|-----------|
-| Model | qwen3.8-27b | 24 | 96% | 1 |
-| Model | gpt-oss-120b | 22 | 88% | 0 |
-| Model | glm5.2 | 19 | 76% | 0 |
-| Model | mistral-small-4-119b | 15 | 60% | 0 |
-| Skill | qwen3.8-27b | 24 | 96% | 1 |
-| Skill | glm5.2 | 23 | 92% | 0 |
-| Skill | mistral-small-4-119b | 21 | 84% | 0 |
-| Skill | gpt-oss-120b | 18 | 72% | 0 |
+| Model | mistral-small-4-119b | 13 | 30% | 4 |
+| Model | gpt-oss-120b | 10 | 23% | 1 |
+| Model | glm5.3 | 8 | 19% | 1 |
+| Model | glm5.2 | 5 | 12% | 0 |
+| Model | deepseek-v4.1-flash | 5 | 12% | 0 |
+| Model | qwen3.8-27b | 4 | 9% | 0 |
+| Skill | mistral-small-4-119b | 11 | 26% | 1 |
+| Skill | glm5.3 | 10 | 23% | 2 |
+| Skill | qwen3.8-27b | 9 | 21% | 0 |
+| Skill | glm5.2 | 8 | 19% | 1 |
+| Skill | gpt-oss-120b | 7 | 16% | 0 |
+| Skill | deepseek-v4.1-flash | 7 | 16% | 0 |
 
 ### Bugs Found by Only One Model
 
 | Bug ID | Found Only By |
 |--------|---------------|
-| DIFF-034 | qwen3.8-27b |
+| SC-003 | gpt-oss-120b |
+| SC-014 | mistral-small-4-119b |
+| SC-023 | mistral-small-4-119b |
+| SC-026 | glm5.3 |
+| SC-027 | mistral-small-4-119b |
+| SC-032 | mistral-small-4-119b |
 
 ### Bugs Found by Severity (distinct from ground truth)
 
 | Severity | Ground Truth |
 |----------|--------------|
-| reject | 2 |
-| request-changes | 8 |
-| nitpick | 15 |
+| reject | 6 |
+| request-changes | 18 |
+| nitpick | 19 |
 
 ### Severity Breakdown per Model and per Skill
 
 | Group | Name | reject | request-changes | nitpick | Total |
-|-------|------|-------|-------|-------|-------|-------|
-| glm5.2 | 1 | 8 | 10 | 19 |
-| gpt-oss-120b | 5 | 23 | 29 | 57 |
-| mistral-small-4-119b | 2 | 5 | 8 | 15 |
-| qwen3.8-27b | 2 | 8 | 14 | 24 |
+|-------|------|-------|-------|-------|-------|
+| model | deepseek-v4.1-flash | 7 | 0 | 15 | 22 |
+| model | glm5.2 | 3 | 0 | 4 | 7 |
+| model | glm5.3 | 8 | 5 | 16 | 29 |
+| model | gpt-oss-120b | 4 | 5 | 6 | 15 |
+| model | mistral-small-4-119b | 6 | 5 | 22 | 33 |
+| model | qwen3.8-27b | 1 | 0 | 6 | 7 |
 | Group | Name | reject | request-changes | nitpick | Total |
-|-------|------|-------|-------|-------|-------|-------|
-| glm5.2 | 3 | 15 | 21 | 39 |
-| gpt-oss-120b | 1 | 8 | 9 | 18 |
-| mistral-small-4-119b | 4 | 13 | 17 | 34 |
-| qwen3.8-27b | 2 | 8 | 14 | 24 |
+|-------|------|-------|-------|-------|-------|
+| skill | deepseek-v4.1-flash | 6 | 2 | 11 | 19 |
+| skill | glm5.2 | 4 | 2 | 8 | 14 |
+| skill | glm5.3 | 8 | 2 | 18 | 28 |
+| skill | gpt-oss-120b | 4 | 2 | 8 | 14 |
+| skill | mistral-small-4-119b | 3 | 5 | 13 | 21 |
+| skill | qwen3.8-27b | 4 | 2 | 11 | 17 |
 
 ### Severity Breakdown per Pairing
 
@@ -239,43 +296,76 @@ Critical (`reject`) bug counts for each (model, skill) cell. Higher is better fo
 
 | Model | Skill | reject | total |
 |-------|-------|--------|-------|
-| qwen3.8-27b *(native)* | qwen3.8-27b | 2 | 24 |
-| gpt-oss-120b | glm5.2 | 2 | 20 |
-| gpt-oss-120b | mistral-small-4-119b | 2 | 19 |
-| mistral-small-4-119b *(native)* | mistral-small-4-119b | 2 | 15 |
-| glm5.2 *(native)* | glm5.2 | 1 | 19 |
-| gpt-oss-120b *(native)* | gpt-oss-120b | 1 | 18 |
+| glm5.3 *(native)* | glm5.3 | 2 | 6 |
+| gpt-oss-120b | deepseek-v4.1-flash | 2 | 5 |
+| glm5.2 | glm5.3 | 2 | 5 |
+| deepseek-v4.1-flash | qwen3.8-27b | 2 | 5 |
+| mistral-small-4-119b | gpt-oss-120b | 2 | 5 |
+| gpt-oss-120b | glm5.3 | 2 | 4 |
+| glm5.3 | glm5.2 | 2 | 3 |
+| mistral-small-4-119b | glm5.3 | 1 | 7 |
+| mistral-small-4-119b | qwen3.8-27b | 1 | 7 |
+| glm5.3 | mistral-small-4-119b | 1 | 6 |
+| mistral-small-4-119b *(native)* | mistral-small-4-119b | 1 | 6 |
+| mistral-small-4-119b | glm5.2 | 1 | 6 |
+| glm5.3 | gpt-oss-120b | 1 | 5 |
+| glm5.3 | qwen3.8-27b | 1 | 5 |
+| deepseek-v4.1-flash | gpt-oss-120b | 1 | 4 |
+| deepseek-v4.1-flash | glm5.3 | 1 | 4 |
+| deepseek-v4.1-flash | mistral-small-4-119b | 1 | 4 |
+| glm5.3 | deepseek-v4.1-flash | 1 | 4 |
+| deepseek-v4.1-flash *(native)* | deepseek-v4.1-flash | 1 | 3 |
+| qwen3.8-27b | deepseek-v4.1-flash | 1 | 3 |
+| glm5.2 | deepseek-v4.1-flash | 1 | 2 |
+| deepseek-v4.1-flash | glm5.2 | 1 | 2 |
+| gpt-oss-120b | mistral-small-4-119b | 0 | 5 |
+| qwen3.8-27b | glm5.2 | 0 | 2 |
+| mistral-small-4-119b | deepseek-v4.1-flash | 0 | 2 |
+| qwen3.8-27b | glm5.3 | 0 | 2 |
+| gpt-oss-120b | glm5.2 | 0 | 1 |
+| gpt-oss-120b *(native)* | gpt-oss-120b | 0 | 0 |
+| glm5.2 *(native)* | glm5.2 | 0 | 0 |
+| qwen3.8-27b *(native)* | qwen3.8-27b | 0 | 0 |
+| gpt-oss-120b | qwen3.8-27b | 0 | 0 |
+| glm5.2 | gpt-oss-120b | 0 | 0 |
+| glm5.2 | mistral-small-4-119b | 0 | 0 |
+| qwen3.8-27b | gpt-oss-120b | 0 | 0 |
+| qwen3.8-27b | mistral-small-4-119b | 0 | 0 |
+| glm5.2 | qwen3.8-27b | 0 | 0 |
 
 ### Bugs Found by Category (distinct from ground truth)
 
 | Category | Ground Truth |
 |----------|--------------|
+| error-handling | 12 |
+| abstraction | 6 |
 | correctness | 5 |
-| style | 4 |
-| abstraction | 3 |
-| error-handling | 3 |
-| api-stability | 2 |
-| complexity | 2 |
-| memory-safety | 2 |
-| concurrency | 1 |
-| documentation | 1 |
-| performance | 1 |
-| process | 1 |
+| documentation | 4 |
+| memory-safety | 4 |
+| complexity | 3 |
+| process | 3 |
+| style | 3 |
+| concurrency | 2 |
+| testing | 1 |
 
 ### Category Breakdown per Model and per Skill
 
-| Group | Name | abstraction | api-stability | complexity | concurrency | correctness | documentation | error-handling | memory-safety | performance | process | style | Total |
-|-------|------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|
-| glm5.2 | 3 | 2 | 1 | 1 | 3 | 0 | 3 | 2 | 0 | 1 | 3 | 19 |
-| gpt-oss-120b | 7 | 6 | 6 | 3 | 12 | 0 | 8 | 6 | 2 | 2 | 5 | 57 |
-| mistral-small-4-119b | 2 | 2 | 1 | 0 | 4 | 0 | 2 | 2 | 1 | 1 | 0 | 15 |
-| qwen3.8-27b | 3 | 2 | 2 | 1 | 5 | 0 | 3 | 2 | 1 | 1 | 4 | 24 |
-| Group | Name | abstraction | api-stability | complexity | concurrency | correctness | documentation | error-handling | memory-safety | performance | process | style | Total |
-|-------|------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|
-| glm5.2 | 5 | 4 | 3 | 2 | 7 | 0 | 6 | 4 | 1 | 2 | 5 | 39 |
-| gpt-oss-120b | 3 | 2 | 2 | 1 | 4 | 0 | 2 | 2 | 0 | 1 | 1 | 18 |
-| mistral-small-4-119b | 4 | 4 | 3 | 1 | 8 | 0 | 5 | 4 | 2 | 1 | 2 | 34 |
-| qwen3.8-27b | 3 | 2 | 2 | 1 | 5 | 0 | 3 | 2 | 1 | 1 | 4 | 24 |
+| Group | Name | abstraction | complexity | concurrency | correctness | documentation | error-handling | memory-safety | process | style | testing | Total |
+|-------|------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|
+| deepseek-v4.1-flash | 6 | 0 | 0 | 1 | 5 | 0 | 6 | 4 | 0 | 0 | 22 |
+| glm5.2 | 1 | 0 | 0 | 1 | 2 | 0 | 2 | 1 | 0 | 0 | 7 |
+| glm5.3 | 6 | 0 | 3 | 2 | 5 | 2 | 6 | 5 | 0 | 0 | 29 |
+| gpt-oss-120b | 1 | 0 | 0 | 2 | 2 | 5 | 2 | 3 | 0 | 0 | 15 |
+| mistral-small-4-119b | 7 | 0 | 0 | 1 | 5 | 9 | 5 | 5 | 0 | 1 | 33 |
+| qwen3.8-27b | 2 | 0 | 0 | 0 | 1 | 0 | 1 | 3 | 0 | 0 | 7 |
+| Group | Name | abstraction | complexity | concurrency | correctness | documentation | error-handling | memory-safety | process | style | testing | Total |
+|-------|------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|-------|
+| deepseek-v4.1-flash | 3 | 0 | 1 | 1 | 4 | 1 | 5 | 4 | 0 | 0 | 19 |
+| glm5.2 | 3 | 0 | 0 | 1 | 2 | 3 | 3 | 2 | 0 | 0 | 14 |
+| glm5.3 | 6 | 0 | 1 | 3 | 5 | 2 | 5 | 6 | 0 | 0 | 28 |
+| gpt-oss-120b | 3 | 0 | 0 | 1 | 2 | 2 | 3 | 3 | 0 | 0 | 14 |
+| mistral-small-4-119b | 4 | 0 | 0 | 0 | 4 | 6 | 3 | 3 | 0 | 1 | 21 |
+| qwen3.8-27b | 4 | 0 | 1 | 1 | 3 | 2 | 3 | 3 | 0 | 0 | 17 |
 
 ---
 
@@ -285,157 +375,97 @@ Findings that match NO ground-truth bug — candidates for ground-truth expansio
 
 | File:Line | Severity | Issue | Reported by |
 |-----------|----------|-------|-------------|
-| network.c:33 | MEDIUM | The diff adds `printf("Connected to %s:%d\n", host, port);` to `connect_server`, a function that pre | 7 cell(s) |
-| cache.c:13 | CRITICAL | `cache[hash_key(key)]->value` dereferences the cache entry without checking whether the entry exists | 6 cell(s) |
-| memory.rs | CRITICAL | The added `allocations` method is not closed correctly; the closing brace `}` is aligned with the `i | 6 cell(s) |
-| async.rs:6 | CRITICAL | The public function `delayed_call` accepts an arbitrary `u64` delay value without validation. A mali | 4 cell(s) |
-| buffer.c:26 | HIGH | The `memset` call `memset(buf->data, 0, buf->capacity)` assumes `buf->data` is valid and non-NULL. I | 4 cell(s) |
-| cache.c | CRITICAL | `cache_get` computes `hash_key(key)` and immediately dereferences `cache[hash_key(key)]->value` with | 4 cell(s) |
-| db.c:41 | LOW | `db_close` is a one-line wrapper around `sqlite3_close` that adds no logic, no error handling, and n | 4 cell(s) |
-| fileio.c | MEDIUM | `close_file` takes `FILE *fp` by value. The assignment `fp = NULL;` modifies only the local copy — t | 4 cell(s) |
-| legacy.rs:9 | CRITICAL | The `#[deprecated]` attribute is placed on its own line without being attached to any item (function | 4 cell(s) |
-| lib.rs:21 | LOW | `batch_process` is a one-line `items.iter().map(|s| process_data(s)).collect()`. Any caller can writ | 4 cell(s) |
-| parser.py | HIGH | `tokenize()` previously returned every token from `text.split()`. The new code silently caps the res | 4 cell(s) |
-| protocol.c | CRITICAL | `free_packet` dereferences `pkt->payload` without first verifying that `pkt` is non‑NULL. If a calle | 4 cell(s) |
-| protocol.c:33 | CRITICAL | `free_packet` dereferences `pkt` at `pkt->payload` without verifying `pkt` is not NULL. If `pkt` is | 4 cell(s) |
-| validation.c:8 | HIGH | The original `validate_input` accepted empty strings: `strlen("") == 0 <= max_len`, so it returned 0 | 4 cell(s) |
-| app.py:28 | MEDIUM | The comment `# Application startup complete` is placed at module level, after the `if __name__ == "_ | 3 cell(s) |
-| async.py:22 | LOW | A TODO comment is a note to yourself that adds noise to the codebase. It communicates no actionable | 3 cell(s) |
-| cache.c:11 | CRITICAL | `cache` is a global mutable array that is read and written by `cache_set` and the newly added `cache | 3 cell(s) |
-| config.py:1 | LOW | The added comments `# Configuration module` and `# Application settings` are pure noise. The file is | 3 cell(s) |
-| experimental.c:5 | MEDIUM | `prototype_function` is a non‑static, exported symbol but there is no comment or docstring describin | 3 cell(s) |
-| helpers.rs:7 | HIGH | The function is called `normalize_path` and its doc comment claims to "provide path normalization ut | 3 cell(s) |
-| logging.py:17 | LOW | The comment `# Log levels: DEBUG, INFO, WARNING, ERROR, CRITICAL` sits immediately above `get_logger | 3 cell(s) |
-| main.c:9 | CRITICAL | The added `int main(int argc, char *argv[]) {` opens a function body but never closes it and provide | 3 cell(s) |
-| memory.rs:15 | HIGH | The diff adds `allocation_count: usize` to `MemoryPool`, initializes it to `0`, and exposes it via ` | 3 cell(s) |
-| parallel.rs:19 | CRITICAL | `parallel_reduce` is declared to return `T`, but the function body is empty and contains no `return` | 3 cell(s) |
-| protocol.c:32 | HIGH | `free_packet` dereferences `pkt->payload` without first checking whether `pkt` is NULL. If a caller | 3 cell(s) |
-| server.c | CRITICAL | The code treats any non‑positive return from `read()` as an end‑of‑connection and simply breaks out | 3 cell(s) |
-| server.c:1 | HIGH | The file comments claim this is a "TCP server implementation" that "Handles client connections", but | 3 cell(s) |
-| server.c:18 | MEDIUM | `max_retries` is declared and initialized but never read, referenced, or decremented anywhere in the | 3 cell(s) |
-| threads.rs:22 | MEDIUM | The new function is named `worker_count()`, which implies it returns the number of active worker thr | 3 cell(s) |
-| types.rs:8 | HIGH | The diff opens `impl Default for Config {` but shows no `fn default() -> Self` method body and no cl | 3 cell(s) |
-| utils.py:21 | HIGH | The `strict: bool = False` parameter is added to `validate_port` but is never referenced in the func | 3 cell(s) |
-| validation.c | CRITICAL | The code calls `isalpha` but does not `#include <ctype.h>`. Modern C compilers treat this as an erro | 3 cell(s) |
-| validator.py:16 | CRITICAL | `validate_age` assumes `age` is an integer. If a non-integer is passed, it will raise a TypeError at | 3 cell(s) |
-| worker.rs | MEDIUM | All three public methods (`new`, `stop`, `is_running`) are exported without any doc comment describi | 3 cell(s) |
-| allocator.c:7 | LOW | `POOL_SIZE` is a magic number without explanation. This violates the "Bad programmers worry about th | 2 cell(s) |
-| async.rs:5 | LOW | `delayed_call` is a one-line wrapper around `sleep(Duration::from_millis(delay_ms)).await`. It adds | 2 cell(s) |
-| buffer.c:25 | MEDIUM | If the intent of zeroing the buffer is to erase sensitive data (credentials, keys, PII), `memset` is | 2 cell(s) |
-| buffer.c:27 | LOW | A new public function is added without any comment or documentation explaining its purpose, return s | 2 cell(s) |
-| buffer.c:29 | MEDIUM | If any bug elsewhere causes `buf->size > buf->capacity`, the unsigned subtraction wraps to a value n | 2 cell(s) |
-| cache.c:12 | HIGH | The function obtains `now = time(NULL)` but never compares it with the entry’s timestamp against `CA | 2 cell(s) |
-| config.py:27 | LOW | The dangling “# Config schema validation pending” comment indicates unfinished validation logic in a | 2 cell(s) |
-| config.py:7 | HIGH | The code hardcodes `HOST = "localhost"`, assuming the deployment environment is local. This violates | 2 cell(s) |
-| error.rs:13 | MEDIUM | Because `Display` delegates to `Debug`, any code path that surfaces this error to an end user (HTTP | 2 cell(s) |
-| error.rs:14 | HIGH | The `Display` implementation uses `{:?}` (Debug) format to render the error. This assumes it is safe | 2 cell(s) |
-| error.rs:9 | LOW | The `fmt` method writes `write!(f, "Error: {:?}", self)`, which simply dumps the `Debug` representat | 2 cell(s) |
-| ffi.rs:5 | CRITICAL | The `add_one` function receives a `c_int` from C callers and adds 1 without any validation. If the c | 2 cell(s) |
-| fileio.c:13 | CRITICAL | The diff changes `perror` to `fprintf` with `strerror(errno)`. While more informative, `fprintf` wit | 2 cell(s) |
-| fileio.c:27 | MEDIUM | `access()` checks the file’s existence but the result can become stale immediately after the call (T | 2 cell(s) |
-| helpers.rs:1 | MEDIUM | The module doc comment says "Provides path normalization utilities." The single function in the modu | 2 cell(s) |
-| helpers.rs:6 | HIGH | The public function is named `normalize_path`, and the module doc says it provides path normalizatio | 2 cell(s) |
-| legacy.rs:10 | CRITICAL | The `#[deprecated]` attribute is placed at the very end of the file with no item following it. In Ru | 2 cell(s) |
-| lib.rs:20 | MEDIUM | `batch_process` is declared `pub` but has no doc comment. Callers have no guidance on what the funct | 2 cell(s) |
-| logging.py:16 | HIGH | The new `get_logger` function simply forwards to `logging.getLogger` without adding any behaviour, v | 2 cell(s) |
-| logging.py:18 | MEDIUM | `get_logger(name)` is a one-line pass-through to `logging.getLogger(name)`. It configures nothing, a | 2 cell(s) |
-| memory.rs:12 | MEDIUM | The `allocation_count` field is a shared mutable state (implied by `usize` and `MemoryPool` usage). | 2 cell(s) |
-| network.c:32 | MEDIUM | An `#endif` is appended to `network.c` with no matching `#if`/`#ifdef`/`#ifndef` visible in the diff | 2 cell(s) |
-| network.c:34 | MEDIUM | The function’s job is to connect and return a socket descriptor or `-1`. Adding `printf()` couples s | 2 cell(s) |
-| network.c:9 | CRITICAL | The diff adds a stray `#endif` with no matching `#if`/`#ifdef`/`#ifndef`. This will cause a preproce | 2 cell(s) |
-| parallel.rs:20 | CRITICAL | The diff adds `pub fn parallel_reduce` with only the signature and an opening brace. There is no bod | 2 cell(s) |
-| queue.rs:13 | MEDIUM | The `Drop` impl calls `self.items.clear()`, but `items` is a `VecDeque<T>` (evidenced by `pop_front( | 2 cell(s) |
-| test.c:1 | LOW | Two consecutive comments — `/* Unit tests */` and `/* Test suite for core functionality */` — say es | 2 cell(s) |
-| test.c:7 | LOW | `static int test_count = 0;` is introduced but never used in the diff. It adds a mutable global with | 2 cell(s) |
-| threads.rs:20 | HIGH | `handle.join()` returns a `Result<(), Box<dyn Any + Send>>`. The code discards the result with `let | 2 cell(s) |
-| types.rs:10 | CRITICAL | The diff adds `impl Default for Config {` with no `fn default()` and no closing brace. Rust will not | 2 cell(s) |
-| types.rs:7 | CRITICAL | The `impl` block is opened but never closed and does not provide the required `fn default() -> Self` | 2 cell(s) |
-| utils.py:18 | CRITICAL | The signature of `validate_port` was changed from `validate_port(port: int) -> bool` to `validate_po | 2 cell(s) |
-| validator.py:19 | LOW | The diff adds `# TODO: Add more validators` at the end of the file. This is noise. TODO comments wit | 2 cell(s) |
-| worker.rs:28 | MEDIUM | The added blank line contains four trailing spaces. This will be flagged by linters and creates unne | 2 cell(s) |
-| allocator.c:1 | HIGH | The diff adds comments claiming "Implements pool-based allocation" but provides no implementation co | 1 cell(s) |
-| allocator.c:2 | MEDIUM | The added line says `Implements pool-based allocation`, but the hunk covers the whole file and the r | 1 cell(s) |
-| app.py:21 | HIGH | `app.run(host="0.0.0.0", port=8080)` listens on every network interface. The new `__main__` entry po | 1 cell(s) |
-| app.py:23 | LOW | The comment “# Application startup complete” sits at module level after the `if __name__ == "__main_ | 1 cell(s) |
-| app.py:24 | LOW | The comment `# Entry point` annotates `if __name__ == "__main__":`, which is the single most univers | 1 cell(s) |
-| async.py:19 | MEDIUM | If one fetch task raises, `asyncio.gather()` propagates the first exception while other tasks may co | 1 cell(s) |
-| async.rs:10 | LOW | `// Async helper functions end here` adds no useful information and is noise. | 1 cell(s) |
-| async.rs:7 | MEDIUM | `delay_ms` is an unbounded `u64`. A value such as `u64::MAX` creates a sleep of hundreds of thousand | 1 cell(s) |
-| async.rs:8 | LOW | The comment `// Async helper functions end here` communicates nothing. It doesn't explain a design d | 1 cell(s) |
-| async.rs:9 | LOW | The comment `// Async helper functions end here` suggests there are more functions below, but the di | 1 cell(s) |
-| buffer.c:24 | LOW | `buffer_clear` now calls `memset(buf->data, 0, buf->capacity);`. Clearing the entire capacity on eve | 1 cell(s) |
-| buffer.c:28 | MEDIUM | The newly added `buffer_remaining` function is exported (presumably via a header) but has no comment | 1 cell(s) |
-| buffer.c:30 | LOW | `return buf->capacity - buf->size;` underflows to a huge `size_t` value if `buf->size > buf->capacit | 1 cell(s) |
-| cache.c:9 | LOW | The macro is introduced but never referenced in the new code, making the change noisy and potentiall | 1 cell(s) |
-| config.py:10 | LOW | `open(path, "w")` relies on the system’s default text encoding. If `config` contains Unicode charact | 1 cell(s) |
-| config.py:24 | HIGH | Opening the file with `open(path, "w")` relies on the platform default encoding. On systems where th | 1 cell(s) |
-| config.py:26 | HIGH | `load_config` now opens with `encoding="utf-8-sig"`, but `save_config` still calls `open(path, "w")` | 1 cell(s) |
-| config.py:29 | LOW | "Pending" is imprecise — pending since when? What schema? What validation? This comment communicates | 1 cell(s) |
-| config.py:3 | MEDIUM | `yaml.safe_load(f)` returns `None` when the file is empty or contains only comments. The function is | 1 cell(s) |
-| crypto.py:1 | CRITICAL | The new code uses `os.urandom(32)` but the module does not import `os`. This will raise a `NameError | 1 cell(s) |
-| error.rs:12 | MEDIUM | The `Display` implementation calls `write!(f, "Error: {:?}", self)`, which delegates to the `Debug` | 1 cell(s) |
-| experimental.c:1 | LOW | The file header `/* Experimental code - subject to change */` is vague. It does not specify the purp | 1 cell(s) |
-| experimental.c:12 | LOW | There is an extra blank line after the closing comment `/* End of experimental section */`. This is | 1 cell(s) |
-| experimental.c:2 | LOW | A blank line is inserted before the `#include <stdio.h>` directive. While harmless, it adds visual n | 1 cell(s) |
-| experimental.c:3 | LOW | The visible code does not use any `stdio.h` facility. | 1 cell(s) |
-| experimental.c:8 | LOW | The added blank line and `/* End of experimental section */` are noise; they do not document a real | 1 cell(s) |
-| fileio.c:12 | LOW | The new error handling uses `strerror(errno)` but the file does not show an `#include <errno.h>` or | 1 cell(s) |
-| helpers.rs:5 | MEDIUM | The function `normalize_path` claims to provide “path normalization utilities” but the implementatio | 1 cell(s) |
-| legacy.rs:1 | LOW | `//! Legacy code - do not modify` tells the reader nothing useful. It doesn't explain *why* the code | 1 cell(s) |
-| legacy.rs:11 | CRITICAL | The added `#[deprecated]` is an outer attribute placed after the final item with no following item. | 1 cell(s) |
-| legacy.rs:3 | MEDIUM | The comment `// This module uses deprecated patterns` implies that the module's public API is deprec | 1 cell(s) |
-| legacy.rs:4 | MEDIUM | `pub fn old_style_function(x: i32) -> i32` is a public API entry point but has no doc comment descri | 1 cell(s) |
-| lib.rs | LOW | The new `batch_process` function is part of the public API but there are no unit tests exercising it | 1 cell(s) |
-| logging.py:19 | LOW | The newly added `get_logger` function has no docstring. Future maintainers won’t know its intended u | 1 cell(s) |
-| main.c:2 | MEDIUM | `/* Handles command-line arguments */` is false: the visible change does not use `argc` or `argv` an | 1 cell(s) |
-| main.c:7 | CRITICAL | The diff opens `int main(int argc, char *argv[]) {` but provides no body, no `return`, and no closin | 1 cell(s) |
-| main.rs | MEDIUM | The diff combines three distinct changes: (1) adding `#[cfg(debug_assertions)]` debug output, (2) fi | 1 cell(s) |
-| main.rs:2 | CRITICAL | The code calls `env::args()` without bringing `std::env` into scope. This will not compile because ` | 1 cell(s) |
-| memory.rs:14 | CRITICAL | `MemoryPool` is declared `pub`. Adding the new field `allocation_count: usize` changes the struct’s | 1 cell(s) |
-| network.c | CRITICAL | The diff adds a stray `#endif` with no corresponding `#if`/`#ifdef` in the file. This will cause a c | 1 cell(s) |
-| network.c:31 | LOW | On `connect()` failure, `close(sock)` is called without checking its result. If `close()` fails, the | 1 cell(s) |
-| parallel.rs:21 | CRITICAL | The function declares a return type `-> T` but the body is empty — there is no return statement, no | 1 cell(s) |
-| parallel.rs:22 | MEDIUM | The `Default` trait is not used anywhere in the (currently missing) implementation, adding an unnece | 1 cell(s) |
-| parallel.rs:24 | MEDIUM | `Default` is not the identity element for an arbitrary binary operation. For integers, `Default` is | 1 cell(s) |
-| parser.py:1000 | MEDIUM | A hard cap of 1000 is added with no explanation of what problem it solves. Is this a DoS guard? A me | 1 cell(s) |
-| parser.py:15 | HIGH | The function `parse_json` is annotated to return `dict`, but `json.loads` can legitimately return a | 1 cell(s) |
-| parser.py:18 | LOW | The diff only adds a blank line and comments: `# TODO: Add XML parser`, `# Future work: support mult | 1 cell(s) |
-| plugin.py:14 | LOW | The comment `# Plugin registration will be added later` implies a feature that does not currently ex | 1 cell(s) |
-| queue.rs | MEDIUM | The added `Drop` impl merely calls `self.items.clear();`. `self.items` is a collection (e.g., `VecDe | 1 cell(s) |
-| queue.rs:10 | MEDIUM | [REASON]: The `pop()` function calls `self.items.pop_front()`. If `items` is a `Vec`, `pop_front()` | 1 cell(s) |
-| queue.rs:12 | HIGH | The `Drop` impl merely calls `self.items.clear()`. `VecDeque` (the likely type of `items`) already d | 1 cell(s) |
-| queue.rs:14 | CRITICAL | [REASON]: The `Drop` implementation for `Queue<T>` calls `self.items.clear()`. If `items` is a stand | 1 cell(s) |
-| queue.rs:15 | MEDIUM | `Queue<T>` already owns `items`, and the default drop behavior will drop `items` and all contained ` | 1 cell(s) |
-| routes.py:1 | LOW | The added comments restate what the code already says and add a placeholder with no useful informati | 1 cell(s) |
-| server.c:15 | LOW | The variable is declared but never read. It adds noise and may mislead future maintainers into think | 1 cell(s) |
-| server.c:16 | HIGH | The variable is introduced but never read or used anywhere in the function. It adds dead code, incre | 1 cell(s) |
-| server.c:20 | CRITICAL | Data coming from the client socket is handed to `process_data` without any validation of size, conte | 1 cell(s) |
-| server.c:7 | LOW | The diff adds `<unistd.h>` but shows no use of any `unistd.h` symbol. If the rest of the file does n | 1 cell(s) |
-| sync.rs:14 | MEDIUM | `*num += 1` overflows after 2^32 increments. In debug builds this panics and poisons the mutex; in r | 1 cell(s) |
-| test.c:6 | LOW | `static int test_count = 0;` explicitly initializes a static variable to 0. In C, objects with stati | 1 cell(s) |
-| threads.rs:23 | LOW | `std::thread::available_parallelism()` is not free — on Linux it reads `/sys/devices/system/cpu/onli | 1 cell(s) |
-| threads.rs:24 | HIGH | `worker_count()` returns `std::thread::available_parallelism()`, which is the CPU/parallelism count, | 1 cell(s) |
-| threads.rs:5 | MEDIUM | `spawn_worker`, `join_all`, and `worker_count` are public (`pub`) but have no doc comments describin | 1 cell(s) |
-| types.rs | MEDIUM | The diff adds `Default` to `Config` with no explanation of why. What code path needs `Config::defaul | 1 cell(s) |
-| types.rs:3 | LOW | If `version: 0` is not a valid version (e.g., versions start at 1, or 0 is used as a sentinel for "u | 1 cell(s) |
-| types.rs:5 | MEDIUM | The hunk header says `@@ -5,3 +5,5 @@`, but the displayed new side contains three context lines plus | 1 cell(s) |
-| unknown_feature.py:1 | HIGH | The hunk header says `@@ -1,3 +1,5 @@`, but the hunk body contains 7 new-side lines: two added comme | 1 cell(s) |
-| unknown_feature.py:3 | MEDIUM | `experimental_function()` is marked experimental and “do not use in production”, but the change does | 1 cell(s) |
-| unknown_feature.py:7 | MEDIUM | `# Do not use in production` states a restriction that the code does not enforce. It is vague and do | 1 cell(s) |
-| utils.py:20 | MEDIUM | The function signature was changed to `def validate_port(port: int, strict: bool = False) -> bool:` | 1 cell(s) |
-| validation.c:7 | CRITICAL | `strlen(input)` reads until a NUL byte is found. If `input` comes from an untrusted source and is no | 1 cell(s) |
-| validation.c:9 | LOW | `strlen(input)` is undefined if `input` is not NUL-terminated. If this function validates external o | 1 cell(s) |
-| validator.py:13 | CRITICAL | `validate_age` assumes `age` is an `int`. If a caller passes a non‑integer (e.g., a string from user | 1 cell(s) |
-| worker.rs:29 | MEDIUM | `is_running()` is a new public API that exposes internal state, but the diff shows no caller, use ca | 1 cell(s) |
+| smallchat-server.c | MEDIUM | The file descriptor (`fd`) is used directly as an index into the fixed‑size `clients` array. On most | 34 cell(s) |
+| smallchat-server.c:188 | CRITICAL | `acceptClient()` returns `-1` on any error (e.g. `EMFILE`, `ECONNABORTED`, `EINTR` exhausted). The r | 18 cell(s) |
+| smallchat-client.c:204 | MEDIUM | `setRawMode(fileno(stdin), 1);` is called without checking its return value. If stdin is not a tty, | 17 cell(s) |
+| chatlib.c:94 | HIGH | `if (errno == EINPROGRESS && nonblock) return s;` returns directly from inside the loop, bypassing t | 14 cell(s) |
+| smallchat-client.c:239 | LOW | `ssize_t count = read(stdin_fd, buf, sizeof(buf));` treats `-1` (error) the same as `0` (EOF): the ` | 11 cell(s) |
+| chatlib.c:136 | CRITICAL | `chatMalloc` calls `exit(1)` on out-of-memory. This is a recoverable error that should be handled gr | 7 cell(s) |
+| smallchat-client.c:244 | LOW | When the input buffer is full (`ib->len >= IB_MAX`, line 131), `inputBufferAppend(&ib,'\n')` returns | 7 cell(s) |
+| smallchat-server.c:180 | HIGH | `select()` returns -1 with `errno == EINTR` when interrupted by a signal. The code treats all -1 ret | 7 cell(s) |
+| smallchat-client.c:220 | MEDIUM | The `if … else if` chain processes only the first ready descriptor. If both the server socket and st | 6 cell(s) |
+| smallchat-client.c:248 | HIGH | `write(s, ib.buf, ib.len)` writes to the server socket. If the server has closed the connection, SIG | 6 cell(s) |
+| smallchat-server.c:209 | HIGH | `read()` can return -1 with `errno == EINTR` when interrupted by a signal. The code treats `nread <= | 6 cell(s) |
+| chatlib.c:69 | HIGH | `portstr[6]` is too small for an `int` port and `snprintf()` truncation is not checked. A port such | 4 cell(s) |
+| smallchat-client.c:195 | HIGH | `TCPConnect(argv[1],atoi(argv[2]),0)` parses external input with `atoi()`. `atoi("22abc")` silently | 4 cell(s) |
+| chatlib.c | MEDIUM | Both allocators call `exit(1)` on `malloc`/`realloc` failure: | 3 cell(s) |
+| chatlib.c:98 | HIGH | [REASON] The comment at lines 78-80 states the contract: "If we fail in the socket() call, or on con | 3 cell(s) |
+| smallchat-client.c:235 | HIGH | Pattern: everything the server sends is written verbatim to the user's terminal (:235). In a multi-u | 3 cell(s) |
+| smallchat-client.c:60 | CRITICAL | When `setRawMode(enable=0)` is called and `tcsetattr()` fails to restore the terminal settings, the | 3 cell(s) |
+| chatlib.c:146 | CRITICAL | `chatRealloc` calls `exit(1)` on out-of-memory. Same issue as `chatMalloc`. | 2 cell(s) |
+| chatlib.c:70 | CRITICAL | `snprintf(portstr, sizeof(portstr), "%d", port)` can overflow `portstr` (6-byte buffer) if `port` is | 2 cell(s) |
+| chatlib.c:96 | HIGH | [REASON] The comment at lines 78-80 states the contract: "If we fail in the socket() call, or on con | 2 cell(s) |
+| chatlib.h | MEDIUM | `TCPConnect(char *addr, int port, int nonblock)` takes `addr` as `char *` but never modifies it. Thi | 2 cell(s) |
+| chatlib.h:1 | MEDIUM | Public API functions (`chatMalloc`, `chatRealloc`) are declared without documentation. Future mainta | 2 cell(s) |
+| smallchat-client.c | MEDIUM | The client calls `write()` in several places without checking the return value: | 2 cell(s) |
+| smallchat-client.c:130 | HIGH | The function dereferences the `ib` pointer without validating it is non-NULL. If called with a NULL | 2 cell(s) |
+| smallchat-client.c:230 | HIGH | The code treats `read()` returning `<= 0` identically, but `read()` returns `-1` on error and `0` on | 2 cell(s) |
+| smallchat-client.c:49 | HIGH | setRawMode uses static variables (orig_termios, atexit_registered, rawmode_is_set) which are shared | 2 cell(s) |
+| smallchat-server.c:241 | CRITICAL | If a client sends `/nick` without an argument, `arg` will be `NULL` (from `strchr` returning `NULL` | 2 cell(s) |
+| Makefile | MEDIUM | `all` and `clean` are not declared `.PHONY`. If files named `all` or `clean` exist, the targets can | 1 cell(s) |
+| `smallchat-server.c | MEDIUM | File descriptors can be arbitrarily large (e.g., after opening many files or after `dup()`), so inde | 1 cell(s) |
+| chatlib.c:117 | HIGH | The `accept()` loop does not handle `EAGAIN` or `EWOULDBLOCK`, which can legitimately occur even whe | 1 cell(s) |
+| chatlib.c:147 | CRITICAL | In `chatRealloc()`, if `realloc()` fails, it returns `NULL` but the original memory block remains al | 1 cell(s) |
+| chatlib.c:78 | MEDIUM | The comment says "If we fail in the socket() call, or on connect(), we retry with the next entry in | 1 cell(s) |
+| chatlib.c:85 | HIGH | When `socketSetNonBlockNoDelay(s)` fails (returns -1), the code executes `break`, terminating the ad | 1 cell(s) |
+| chatlib.c:87 | CRITICAL | When `socketSetNonBlockNoDelay()` fails in non-blocking mode, the code breaks the `addrinfo` loop an | 1 cell(s) |
+| chatlib.c:91 | HIGH | The comment at lines 78-80 states that a failure in `socket()` *or* `connect()` retries the next `se | 1 cell(s) |
+| smallchat-client.c:198 | HIGH | The TCP socket `s` is never closed. All exit paths (`exit(1)` at lines 198 and 232, and implicit exi | 1 cell(s) |
+| smallchat-client.c:208 | HIGH | `readfds` is a fixed-size, stack-allocated `fd_set` (line 208). Both `s` and `stdin_fd` are passed t | 1 cell(s) |
+| smallchat-client.c:221 | HIGH | Any `select()` error gets `perror()` + `exit(1)`. `select()` returns -1/EINTR whenever the process i | 1 cell(s) |
+| smallchat-client.c:223 | HIGH | `select` returning -1 (error) causes `exit(1)`. Same issue as in `smallchat-server.c`. | 1 cell(s) |
+| smallchat-client.c:232 | HIGH | `read` returning -1 (error) causes `exit(1)`. `read` can fail due to `EINTR` or other transient erro | 1 cell(s) |
+| smallchat-client.c:241 | CRITICAL | The main loop ignores the `IB_ERR` return value from `inputBufferFeedChar()`. When the input buffer | 1 cell(s) |
+| smallchat-client.c:30 | MEDIUM | If `tcsetattr` fails (e.g., not a TTY), the terminal remains in its original mode, and later `disabl | 1 cell(s) |
+| smallchat-client.c:48 | LOW | The comment `/* Raw mode: 1960 magic shit. */` is unprofessional and the placeholder `// raw.c_oflag | 1 cell(s) |
+| smallchat-client.c:78 | MEDIUM | Users typing long lines will see characters disappear without any indication, leading to confusing b | 1 cell(s) |
+| smallchat-server.c:182 | HIGH | `select` returning -1 (error) causes `exit(1)`. `select` can fail due to `EINTR` (interrupted by sig | 1 cell(s) |
+| smallchat-server.c:189 | CRITICAL | `acceptClient` can return -1 on error. `createClient` is called with this -1 value, which is used as | 1 cell(s) |
+| smallchat-server.c:194 | HIGH | `write(c->fd, welcome_msg, strlen(welcome_msg))` ignores the return value. If the write fails (e.g., | 1 cell(s) |
+| smallchat-server.c:204 | HIGH | Each `read()` (line 209) is treated as exactly one complete message. TCP is a byte stream: a 300-byt | 1 cell(s) |
+| smallchat-server.c:216 | HIGH | `freeClient(Chat->clients[j])` is called without validating that `Chat->clients[j]` is non-NULL. If | 1 cell(s) |
+| smallchat-server.c:222 | CRITICAL | `readbuf[nread] = 0;` writes out of bounds when `nread == sizeof(readbuf)-1` (255), writing to `read | 1 cell(s) |
+| smallchat-server.c:236 | CRITICAL | When processing commands (e.g., `/nick`), the code extracts the argument using `strchr()` and immedi | 1 cell(s) |
+| smallchat-server.c:248 | HIGH | `write(c->fd, errmsg, strlen(errmsg))` ignores the return value. If the write fails, the error messa | 1 cell(s) |
+| smallchat-server.c:266 | HIGH | `write()` can fail (e.g., client disconnected, buffer full). The code ignores the return value, whic | 1 cell(s) |
 
 ### Unmatched Count by Pairing
 
-- qwen3.8-27b×qwen3.8-27b: 66 unmatched
-- glm5.2×glm5.2: 62 unmatched
-- gpt-oss-120b×gpt-oss-120b: 45 unmatched
-- mistral-small-4-119b×mistral-small-4-119b: 36 unmatched
-- gpt-oss-120b×glm5.2: 30 unmatched
-- gpt-oss-120b×mistral-small-4-119b: 26 unmatched
+- glm5.2×qwen3.8-27b: 13 unmatched
+- glm5.2×gpt-oss-120b: 11 unmatched
+- mistral-small-4-119b×gpt-oss-120b: 11 unmatched
+- glm5.3×mistral-small-4-119b: 10 unmatched
+- glm5.3×glm5.3: 9 unmatched
+- glm5.3×qwen3.8-27b: 9 unmatched
+- mistral-small-4-119b×glm5.2: 9 unmatched
+- mistral-small-4-119b×deepseek-v4.1-flash: 8 unmatched
+- glm5.3×gpt-oss-120b: 8 unmatched
+- glm5.3×deepseek-v4.1-flash: 8 unmatched
+- mistral-small-4-119b×mistral-small-4-119b: 8 unmatched
+- mistral-small-4-119b×glm5.3: 8 unmatched
+- glm5.2×glm5.2: 7 unmatched
+- mistral-small-4-119b×qwen3.8-27b: 7 unmatched
+- qwen3.8-27b×glm5.2: 6 unmatched
+- glm5.2×glm5.3: 6 unmatched
+- deepseek-v4.1-flash×mistral-small-4-119b: 6 unmatched
+- qwen3.8-27b×glm5.3: 6 unmatched
+- qwen3.8-27b×deepseek-v4.1-flash: 6 unmatched
+- deepseek-v4.1-flash×gpt-oss-120b: 5 unmatched
+- deepseek-v4.1-flash×glm5.2: 5 unmatched
+- deepseek-v4.1-flash×glm5.3: 5 unmatched
+- deepseek-v4.1-flash×deepseek-v4.1-flash: 4 unmatched
+- deepseek-v4.1-flash×qwen3.8-27b: 4 unmatched
+- glm5.3×glm5.2: 4 unmatched
+- gpt-oss-120b×glm5.3: 3 unmatched
+- glm5.2×deepseek-v4.1-flash: 3 unmatched
+- gpt-oss-120b×mistral-small-4-119b: 2 unmatched
+- gpt-oss-120b×deepseek-v4.1-flash: 2 unmatched
+- gpt-oss-120b×gpt-oss-120b: 1 unmatched
+- qwen3.8-27b×qwen3.8-27b: 1 unmatched
+- gpt-oss-120b×qwen3.8-27b: 1 unmatched
+- glm5.2×mistral-small-4-119b: 1 unmatched
+- qwen3.8-27b×gpt-oss-120b: 1 unmatched
+- qwen3.8-27b×mistral-small-4-119b: 1 unmatched
 
 *Note: High unmatched rates may indicate hallucinated findings rather than new bugs.*
 
@@ -446,17 +476,8 @@ Findings that match NO ground-truth bug — candidates for ground-truth expansio
 
 Bugs found only when cross-applying skills (not by native pair).
 
+No cross-only discoveries.
 
-### Diff DIFF-037
-
-- Added docstring but missing type hints for Iterator generic parameters — found by glm5.2×none
-
-- Added docstring but missing type hints for Iterator generic parameters — found by qwen3.8-27b×none
-
-
-### Cross-Only Count by Skill
-
-- none: 2 cross-only discoveries
 
 ---
 
@@ -466,69 +487,70 @@ For each ground-truth bug, how many of the four reviewing models found it (union
 
 | Finders | Bugs Found | % of Ground Truth |
 |---------|-------------|--------------------|
-| 4/4 models | 11 | 44% |
-| 3/4 models | 11 | 44% |
-| 2/4 models | 1 | 4% |
-| 1/4 models | 1 | 4% |
-| 0/4 models (missed) | 1 | 4% |
+| 4/4 models | 0 | 0% |
+| 3/4 models | 0 | 0% |
+| 2/4 models | 5 | 12% |
+| 1/4 models | 6 | 14% |
+| 0/4 models (missed) | 27 | 63% |
 
 ### Bug Details by Consensus
-
-#### Full Consensus (4/4 models)
-
-| Bug ID | File | Severity | Category | Description | Found By |
-|--------|------|----------|----------|-------------|-----------|
-| DIFF-001 | ? | nitpick | correctness | Magic number 10000 used without documentation for packet size threshold | glm5.2, gpt-oss-120b, mistral-small-4-119b, qwen3.8-27b |
-| DIFF-002 | ? | request-changes | api-stability | Added encoding parameter without updating docstring | glm5.2, gpt-oss-120b, mistral-small-4-119b, qwen3.8-27b |
-| DIFF-004 | ? | request-changes | error-handling | Added error check for socket creation but inconsistent return style | glm5.2, gpt-oss-120b, mistral-small-4-119b, qwen3.8-27b |
-| DIFF-006 | ? | request-changes | api-stability | Changed error variant name without deprecation warning | glm5.2, gpt-oss-120b, mistral-small-4-119b, qwen3.8-27b |
-| DIFF-008 | ? | nitpick | abstraction | Added unused 'strict' parameter without implementation | glm5.2, gpt-oss-120b, mistral-small-4-119b, qwen3.8-27b |
-| DIFF-010 | ? | request-changes | memory-safety | Moved sqlite3_free before error check, potentially freeing uninitialized memory on first call | glm5.2, gpt-oss-120b, mistral-small-4-119b, qwen3.8-27b |
-| DIFF-031 | ? | request-changes | correctness | Resize calculation may overflow on large allocations | glm5.2, gpt-oss-120b, mistral-small-4-119b, qwen3.8-27b |
-| DIFF-032 | ? | reject | memory-safety | Salt generated but not stored with hash, making verification impossible | glm5.2, gpt-oss-120b, mistral-small-4-119b, qwen3.8-27b |
-| DIFF-036 | ? | nitpick | error-handling | Using -EINVAL without including errno.h or defining it | glm5.2, gpt-oss-120b, mistral-small-4-119b, qwen3.8-27b |
-| DIFF-043 | ? | nitpick | abstraction | Changed encoding to utf-8-sig without documenting BOM handling | glm5.2, gpt-oss-120b, mistral-small-4-119b, qwen3.8-27b |
-| DIFF-045 | ? | nitpick | process | Added stream_t struct but no constructor or destructor functions | glm5.2, gpt-oss-120b, mistral-small-4-119b, qwen3.8-27b |
-
-#### Three Models (3/4)
-
-| Bug ID | File | Severity | Category | Description | Found By |
-|--------|------|----------|----------|-------------|-----------|
-| DIFF-005 | ? | nitpick | complexity | Magic constant MAX_TOKENS should be documented or made configurable | gpt-oss-120b, mistral-small-4-119b, qwen3.8-27b |
-| DIFF-007 | ? | reject | correctness | cache_get uses undefined variable 'hash' without recomputing hash_key result | gpt-oss-120b, mistral-small-4-119b, qwen3.8-27b |
-| DIFF-009 | ? | nitpick | style | Redundant 'id: id' syntax instead of shorthand field initialization | glm5.2, gpt-oss-120b, qwen3.8-27b |
-| DIFF-033 | ? | request-changes | concurrency | Added Clone bound but parallel_reduce incomplete, missing body | glm5.2, gpt-oss-120b, qwen3.8-27b |
-| DIFF-035 | ? | nitpick | performance | allocation_count field added but never incremented | gpt-oss-120b, mistral-small-4-119b, qwen3.8-27b |
-| DIFF-038 | ? | nitpick | complexity | Unnecessary intermediate variable 'counter' in shared_counter function | glm5.2, gpt-oss-120b, qwen3.8-27b |
-| DIFF-039 | ? | nitpick | correctness | Setting fp to NULL has no effect on caller's pointer | gpt-oss-120b, mistral-small-4-119b, qwen3.8-27b |
-| DIFF-040 | ? | request-changes | error-handling | Nested context managers may not handle response errors correctly | glm5.2, gpt-oss-120b, qwen3.8-27b |
-| DIFF-041 | ? | nitpick | abstraction | Missing bounds on T for IntoIterator result type | glm5.2, gpt-oss-120b, qwen3.8-27b |
-| DIFF-042 | ? | request-changes | correctness | is_valid_identifier doesn't check for valid identifier characters after first | glm5.2, gpt-oss-120b, qwen3.8-27b |
-| DIFF-044 | ? | nitpick | style | Duplicate trait bound F: FnOnce() + Send + 'static on line 12 and 13 | glm5.2, gpt-oss-120b, qwen3.8-27b |
 
 #### Two Models (2/4)
 
 | Bug ID | File | Severity | Category | Description | Found By |
 |--------|------|----------|----------|-------------|-----------|
-| DIFF-003 | ? | nitpick | style | Debug print statement left in production code | glm5.2, qwen3.8-27b |
+| SC-006 | smallchat-server.c | request-changes | error-handling | Missing error handling for write() of welcome message | gpt-oss-120b, mistral-small-4-119b |
+| SC-016 | smallchat-client.c | request-changes | error-handling | No handling of inputBufferAppend() failure falls through and treats character as accepted | glm5.3, gpt-oss-120b |
+| SC-020 | chatlib.c | request-changes | error-handling | Ignored return value of setsockopt() for SO_REUSEADDR in createTCPServer | gpt-oss-120b, mistral-small-4-119b |
+| SC-021 | chatlib.c | nitpick | abstraction | TCPConnect non-blocking EINPROGRESS path leaks addrinfo on failure | glm5.3, mistral-small-4-119b |
+| SC-028 | chatlib.c | nitpick | documentation | socketSetNonBlockNoDelay does not preserve other fcntl flags | gpt-oss-120b, mistral-small-4-119b |
 
 #### Sole Discovery (1/4 model)
 
 | Bug ID | File | Severity | Category | Description | Found By |
 |--------|------|----------|----------|-------------|-----------|
-| DIFF-034 | ? | nitpick | style | Removed blank line before function, inconsistent with PEP 8 | qwen3.8-27b |
+| SC-003 | smallchat-server.c | request-changes | error-handling | Ignored return value of write() in broadcast loop can silently drop messages | gpt-oss-120b |
+| SC-014 | smallchat-client.c | request-changes | error-handling | Ignored return value of write() when sending user input silently drops data | mistral-small-4-119b |
+| SC-023 | chatlib.c | nitpick | abstraction | chatRealloc leaks original pointer on failure | mistral-small-4-119b |
+| SC-026 | smallchat-client.c | request-changes | concurrency | Client select() exits on EINTR without retry logic | glm5.3 |
+| SC-027 | smallchat-client.c | nitpick | error-handling | No SIGPIPE handling in client can cause unexpected termination | mistral-small-4-119b |
+| SC-032 | smallchat-client.c | nitpick | testing | atoi(argv[2]) with no validation for port number | mistral-small-4-119b |
 
 #### Missed by All Models (0/4)
 
 | Bug ID | File | Severity | Category | Description |
 |--------|------|----------|----------|-------------|
-| DIFF-037 | ? | nitpick | documentation | Added docstring but missing type hints for Iterator generic parameters |
+| SC-002 | smallchat-server.c | reject | memory-safety | Fixed-size client table clients[MAX_CLIENTS] can overflow when fd >= 1000 |
+| SC-004 | smallchat-server.c | request-changes | error-handling | Ignored result of socketSetNonBlockNoDelay() breaks event-driven design on failure |
+| SC-005 | smallchat-server.c | request-changes | memory-safety | memcpy(c->nick,nick,nicklen) without null termination causes undefined behavior |
+| SC-007 | smallchat-server.c | nitpick | complexity | MAX_CLIENTS constant conflates maximum clients with maximum fd without documentation |
+| SC-009 | smallchat-server.c | reject | correctness | select() exits on EINTR - any signal kills the server instead of retrying |
+| SC-010 | smallchat-server.c | reject | memory-safety | acceptClient return value not checked - createClient(-1) corrupts memory on EMFILE |
+| SC-011 | smallchat-server.c | request-changes | complexity | select() 1-second timeout is speculative generality with no current purpose |
+| SC-012 | smallchat-server.c | request-changes | correctness | No nick length validation allows memory exhaustion DoS via /nick command |
+| SC-013 | smallchat-server.c | nitpick | error-handling | /nick with no argument gives misleading 'Unsupported command' error instead of usage message |
+| SC-015 | smallchat-client.c | request-changes | error-handling | Ignored return value of write() for server welcome messages |
+| SC-017 | smallchat-client.c | nitpick | style | Backspace handling limited to DEL (127) does not handle other backspace codes |
+| SC-018 | smallchat-client.c | nitpick | documentation | No handling of arrow keys/escape sequences not documented |
+| SC-019 | chatlib.c | request-changes | error-handling | Ignored return value of setsockopt() in socketSetNonBlockNoDelay |
+| SC-022 | chatlib.c | request-changes | correctness | TCPConnect breaks out of address iteration loop on EINPROGRESS instead of continuing |
+| SC-024 | smallchat-server.c | reject | concurrency | freeClient invalidates loop bound mid-iteration in broadcast loop |
+| SC-025 | smallchat-server.c | request-changes | error-handling | write() return values ignored on non-blocking sockets in sendMsgToAllClientsBut |
+| SC-030 | chatlib.h | nitpick | documentation | No extern C guard for C++ consumers |
+| SC-031 | smallchat-server.c | request-changes | abstraction | Magic constant 127 for backspace handling duplicated without named constant |
+| SC-034 | Makefile | nitpick | process | Missing .PHONY declarations for non-file targets |
+| SC-035 | Makefile | nitpick | process | No install target or dependency tracking |
+| SC-036 | chatlib.h | nitpick | abstraction | Header lacks include guards for C++ compatibility |
+| SC-037 | smallchat-client.c | nitpick | style | Variable naming inconsistent with project conventions |
+| SC-039 | inputbuffer.c | request-changes | error-handling | inputBufferFeedChar silent failure on buffer full condition |
+| SC-040 | inputbuffer.c | nitpick | complexity | Nested if statements in inputBufferAppend could be flattened |
+| SC-041 | terminal.c | request-changes | correctness | setRawMode does not restore terminal on error path |
+| SC-042 | terminal.c | nitpick | style | Terminal escape codes use magic numbers without named constants |
+| SC-043 | chat-common.c | request-changes | abstraction | Shared utility functions duplicated across modules instead of centralized |
 
-**1 bug(s) missed by every model** — these may require skill refinement or represent subtle defects beyond current detection capability.
+**27 bug(s) missed by every model** — these may require skill refinement or represent subtle defects beyond current detection capability.
 
-**11 bug(s) reached full consensus** — found by all four models. These represent the easiest-to-detect defects.
-
-**1 bug(s) found by only one model** — these highlight model-specific strengths and potential complementarity.
+**6 bug(s) found by only one model** — these highlight model-specific strengths and potential complementarity.
 
 
 ---
@@ -539,10 +561,12 @@ For each model, compare its native skill (model == skill) against the mean of cr
 
 | Model | Native DS | Cross-Skill Mean DS | Delta | Verdict |
 |-------|----------|---------------------|-------|---------|
-| glm5.2 | 0.30 | — | +0.30 | native helps |
-| gpt-oss-120b | 0.35 | 0.43 | -0.08 | cross helps |
-| mistral-small-4-119b | 0.33 | — | +0.33 | native helps |
-| qwen3.8-27b | 0.29 | — | +0.29 | native helps |
+| deepseek-v4.1-flash | 0.12 | 0.14 | -0.02 | cross helps |
+| glm5.2 | 0.00 | 0.05 | -0.05 | cross helps |
+| glm5.3 | 0.19 | 0.15 | +0.04 | native helps |
+| gpt-oss-120b | 0.00 | 0.12 | -0.12 | cross helps |
+| mistral-small-4-119b | 0.20 | 0.18 | +0.02 | native helps |
+| qwen3.8-27b | 0.00 | 0.05 | -0.05 | cross helps |
 
 ## Best Skill per Model
 
@@ -550,10 +574,12 @@ For each model, the skill that produces the highest Detection Score. Since true-
 
 | Model | Best Skill(s) | DS | Recommendation |
 |-------|--------------|----|----------------|
-| glm5.2 | glm5.2 | 0.30 | native skill |
-| gpt-oss-120b | glm5.2 | 0.43 | cross-skill `glm5.2` |
-| mistral-small-4-119b | mistral-small-4-119b | 0.33 | native skill |
-| qwen3.8-27b | qwen3.8-27b | 0.29 | native skill |
+| deepseek-v4.1-flash | qwen3.8-27b | 0.19 | cross-skill `qwen3.8-27b` |
+| glm5.2 | glm5.3 | 0.18 | cross-skill `glm5.3` |
+| glm5.3 | glm5.3, mistral-small-4-119b | 0.19 | native skill (tied) |
+| gpt-oss-120b | mistral-small-4-119b | 0.20 | cross-skill `mistral-small-4-119b` |
+| mistral-small-4-119b | qwen3.8-27b | 0.24 | cross-skill `qwen3.8-27b` |
+| qwen3.8-27b | deepseek-v4.1-flash | 0.11 | cross-skill `deepseek-v4.1-flash` |
 
 
 ---
@@ -565,62 +591,70 @@ For each model, the skill that produces the highest Detection Score. Since true-
 > **Conflict of interest**: the judge (GLM5.2) also participates in the evaluation as a reviewer, so its self-scored reviews may reflect self-preference.
 
 
-Each sub-score is the mean over evaluated diffs on a 0–2 scale; values vary little across pairings, so they are shown as appendix detail.
+Each sub-score is the mean over evaluated reviews on a 0–2 scale; values vary little across pairings, so they are shown as appendix detail.
 
 ### Judge Accuracy Matrix
 
-| Skill \\ Model | glm5.2 | gpt-oss-120b | mistral-small-4-119b | qwen3.8-27b |
-|---|---|---|---|---|
-| glm5.2 | 1.4 | 1.2 | — | — |
-| gpt-oss-120b | — | 0.9 | — | — |
-| mistral-small-4-119b | — | 1.0 | 1.2 | — |
-| qwen3.8-27b | — | — | — | 1.5 |
-| No skill (baseline) | 1.7 | 1.0 | 1.8 | 1.5 |
+| Skill \\ Model | deepseek-v4.1-flash | glm5.2 | glm5.3 | gpt-oss-120b | mistral-small-4-119b | qwen3.8-27b |
+|---|---|---|---|---|---|---|
+| deepseek-v4.1-flash | 2.0 | 0.0 | 1.6 | 0.2 | 1.5 | 2.0 |
+| glm5.2 | 0.2 | 1.0 | 1.3 | 1.0 | 1.6 | 1.4 |
+| glm5.3 | 1.9 | 0.0 | 1.5 | 1.6 | 1.3 | 1.8 |
+| gpt-oss-120b | 0.0 | 1.5 | 1.4 | 1.0 | 1.7 | 0.0 |
+| mistral-small-4-119b | 1.5 | 2.0 | 1.6 | 1.0 | 1.4 | 1.0 |
+| qwen3.8-27b | 1.9 | 1.1 | 1.3 | 2.0 | 1.7 | 2.0 |
+| No skill (baseline) | 1.6 | 2.0 | 1.5 | 2.0 | 1.7 | 1.8 |
 
 
 ### Judge Prioritization Matrix
 
-| Skill \\ Model | glm5.2 | gpt-oss-120b | mistral-small-4-119b | qwen3.8-27b |
-|---|---|---|---|---|
-| glm5.2 | 1.3 | 1.1 | — | — |
-| gpt-oss-120b | — | 0.8 | — | — |
-| mistral-small-4-119b | — | 0.8 | 1.1 | — |
-| qwen3.8-27b | — | — | — | 1.6 |
-| No skill (baseline) | 1.8 | 1.1 | 1.6 | 1.6 |
+| Skill \\ Model | deepseek-v4.1-flash | glm5.2 | glm5.3 | gpt-oss-120b | mistral-small-4-119b | qwen3.8-27b |
+|---|---|---|---|---|---|---|
+| deepseek-v4.1-flash | 2.0 | 0.0 | 1.5 | 0.1 | 1.5 | 1.9 |
+| glm5.2 | 0.2 | 1.4 | 1.3 | 1.0 | 1.6 | 1.5 |
+| glm5.3 | 1.8 | 0.0 | 1.4 | 1.9 | 1.4 | 1.7 |
+| gpt-oss-120b | 0.0 | 1.7 | 1.3 | 1.0 | 1.8 | 0.0 |
+| mistral-small-4-119b | 1.7 | 2.0 | 1.4 | 0.9 | 1.4 | 2.0 |
+| qwen3.8-27b | 1.9 | 1.7 | 1.1 | 2.0 | 1.8 | 1.0 |
+| No skill (baseline) | 1.9 | 2.0 | 1.5 | 1.6 | 1.7 | 1.4 |
 
 
 ### Judge Justification Matrix
 
-| Skill \\ Model | glm5.2 | gpt-oss-120b | mistral-small-4-119b | qwen3.8-27b |
-|---|---|---|---|---|
-| glm5.2 | 1.5 | 1.3 | — | — |
-| gpt-oss-120b | — | 1.0 | — | — |
-| mistral-small-4-119b | — | 1.1 | 1.3 | — |
-| qwen3.8-27b | — | — | — | 1.7 |
-| No skill (baseline) | 1.8 | 1.1 | 1.8 | 1.7 |
+| Skill \\ Model | deepseek-v4.1-flash | glm5.2 | glm5.3 | gpt-oss-120b | mistral-small-4-119b | qwen3.8-27b |
+|---|---|---|---|---|---|---|
+| deepseek-v4.1-flash | 2.0 | 0.0 | 1.6 | 0.2 | 1.8 | 2.0 |
+| glm5.2 | 0.2 | 0.9 | 1.2 | 1.0 | 1.7 | 1.6 |
+| glm5.3 | 1.9 | 0.0 | 1.5 | 1.9 | 1.5 | 1.9 |
+| gpt-oss-120b | 0.0 | 1.7 | 1.4 | 1.0 | 1.8 | 0.0 |
+| mistral-small-4-119b | 1.8 | 2.0 | 1.6 | 1.1 | 1.6 | 2.0 |
+| qwen3.8-27b | 2.0 | 0.9 | 1.3 | 2.0 | 1.9 | 2.0 |
+| No skill (baseline) | 2.0 | 2.0 | 1.5 | 1.9 | 1.8 | 1.8 |
 
 
 ### Judge Actionability Matrix
 
-| Skill \\ Model | glm5.2 | gpt-oss-120b | mistral-small-4-119b | qwen3.8-27b |
-|---|---|---|---|---|
-| glm5.2 | 1.5 | 1.4 | — | — |
-| gpt-oss-120b | — | 1.0 | — | — |
-| mistral-small-4-119b | — | 1.2 | 1.4 | — |
-| qwen3.8-27b | — | — | — | 1.7 |
-| No skill (baseline) | 1.8 | 1.0 | 1.9 | 1.6 |
+| Skill \\ Model | deepseek-v4.1-flash | glm5.2 | glm5.3 | gpt-oss-120b | mistral-small-4-119b | qwen3.8-27b |
+|---|---|---|---|---|---|---|
+| deepseek-v4.1-flash | 2.0 | 0.0 | 1.6 | 0.2 | 1.8 | 2.0 |
+| glm5.2 | 0.2 | 1.6 | 1.2 | 1.0 | 1.7 | 1.9 |
+| glm5.3 | 1.9 | 0.0 | 1.5 | 1.4 | 1.5 | 2.0 |
+| gpt-oss-120b | 0.0 | 1.8 | 1.4 | 2.0 | 1.8 | 0.0 |
+| mistral-small-4-119b | 2.0 | 2.0 | 1.5 | 0.9 | 1.7 | 2.0 |
+| qwen3.8-27b | 2.0 | 1.5 | 1.3 | 2.0 | 2.0 | 2.0 |
+| No skill (baseline) | 2.0 | 2.0 | 1.5 | 1.9 | 2.0 | 2.0 |
 
 
 ## Limitations
 
-- **n=45 (25 buggy)**: Evaluation based on 45 diff scenarios, of which 25 contain ground-truth bugs.
+- **n=43 ground-truth bugs**: Evaluation based on the real SmallChat codebase with 43 known bugs.
 
-- **Repetitions**: each model+skill pairing was evaluated 1x per diff scenario.
+- **Repetitions**: each model+skill pairing was evaluated 1x per bug.
 
 - **Judge COI**: The judge (GLM5.2) also participates as a reviewer, so judge scores may reflect self-preference.
 
 - **Prompt provenance**: reviewers never saw the ground-truth bug list, so these numbers measure detection against the ground-truth bug list.
 
-- **Denominator choice**: Recall denominator uses only buggy diffs (expected=="findings"); findings on clean or refusal scenarios count as false positives.
+- **Denominator choice**: Recall denominator uses only ground-truth bugs; any finding that matches no ground-truth bug counts as a false positive.
 
 

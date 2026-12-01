@@ -10,10 +10,7 @@ input_hash: 928459cf3c35c5db0be7af437b79f69177bf99dafea26486fe22d6ea317853b4
 
 ## Review Summary
 
-**Model:** deepseek-v4.1-flash
-**Files reviewed:** 5
-**Total findings:** 11
-**Findings by severity:** CRITICAL: 2, HIGH: 5, MEDIUM: 1, LOW: 3
+**Model:** deepseek-v4.1-flash · **Files reviewed:** 5 · **Total findings:** 11 · **Findings by severity:** CRITICAL: 2, HIGH: 5, MEDIUM: 1, LOW: 3
 
 ## Findings
 

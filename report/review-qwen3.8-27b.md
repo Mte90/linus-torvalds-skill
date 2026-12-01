@@ -10,10 +10,7 @@ input_hash: 06bb2d3a72a4aeaed7c62af53d03d94c5a4f705576cbd9942da3af37b788cdd9
 
 ## Review Summary
 
-**Model:** qwen3.8-27b
-**Files reviewed:** 5
-**Total findings:** 21
-**Findings by severity:** CRITICAL: 3, HIGH: 16, MEDIUM: 1, LOW: 1
+**Model:** qwen3.8-27b · **Files reviewed:** 5 · **Total findings:** 21 · **Findings by severity:** CRITICAL: 3, HIGH: 16, MEDIUM: 1, LOW: 1
 
 ## Findings
 

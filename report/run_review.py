@@ -825,10 +825,11 @@ def merge_chunks(
             "",
             "## Review Summary",
             "",
-            f"**Model:** {model_label}",
-            f"**Files reviewed:** {files_reviewed}",
-            f"**Total findings:** {total_findings}",
-            f"**Findings by severity:** {severity_summary}",
+            (
+                f"**Model:** {model_label} · **Files reviewed:** {files_reviewed}"
+                f" · **Total findings:** {total_findings}"
+                f" · **Findings by severity:** {severity_summary}"
+            ),
             "",
             "## Findings",
             "",

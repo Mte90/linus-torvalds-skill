@@ -10,10 +10,7 @@ input_hash: 6760a917b6658c457c0cecd30d02616d08d0bf8feedf01d1f04ef188cc9284aa
 
 ## Review Summary
 
-**Model:** gpt-oss-120b
-**Files reviewed:** 5
-**Total findings:** 12
-**Findings by severity:** CRITICAL: 6, HIGH: 4, MEDIUM: 1, LOW: 1
+**Model:** gpt-oss-120b · **Files reviewed:** 5 · **Total findings:** 12 · **Findings by severity:** CRITICAL: 6, HIGH: 4, MEDIUM: 1, LOW: 1
 
 ## Findings
 

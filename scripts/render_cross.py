@@ -1293,9 +1293,7 @@ def render_markdown(
 
     lines.append("\n### Severity Breakdown per Model and per Skill\n")
     lines.append("| Group | Name | " + " | ".join(SEVERITY_ORDER) + " | Total |")
-    lines.append(
-        "|-------|------|" + "|".join(["-------"] * (len(SEVERITY_ORDER) + 1)) + "|-------|"
-    )
+    lines.append("|-------|------|" + "|".join(["-------"] * len(SEVERITY_ORDER)) + "|-------|")
     model_severity: dict[str, dict[str, int]] = {
         m: {s: 0 for s in SEVERITY_ORDER} for m in model_hits
     }
@@ -1307,7 +1305,7 @@ def render_markdown(
                 model_severity[model][sev] += count
     # Model rows first
     for model in sorted(model_hits.keys()):
-        row = f"| {model} |"
+        row = f"| model | {model} |"
         total = 0
         for sev in SEVERITY_ORDER:
             count = model_severity[model][sev]
@@ -1318,9 +1316,7 @@ def render_markdown(
 
     # Skill rows second
     lines.append("| Group | Name | " + " | ".join(SEVERITY_ORDER) + " | Total |")
-    lines.append(
-        "|-------|------|" + "|".join(["-------"] * (len(SEVERITY_ORDER) + 1)) + "|-------|"
-    )
+    lines.append("|-------|------|" + "|".join(["-------"] * len(SEVERITY_ORDER)) + "|-------|")
     skill_severity: dict[str, dict[str, int]] = {
         s: {sev: 0 for sev in SEVERITY_ORDER} for s in skill_hits
     }
@@ -1331,7 +1327,7 @@ def render_markdown(
             if sev in skill_severity.get(skill, {}):
                 skill_severity[skill][sev] += count
     for skill in sorted(skill_hits.keys()):
-        row = f"| {skill} |"
+        row = f"| skill | {skill} |"
         total = 0
         for sev in SEVERITY_ORDER:
             count = skill_severity[skill][sev]

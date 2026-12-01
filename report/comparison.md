@@ -1,6 +1,6 @@
 ---
 title: Model Comparison — SmallChat Review
-date: 2026-11-30
+date: 2026-12-01
 codebase: antirez/smallchat
 models: gpt-oss-120b, glm5.2, glm5.3, deepseek-v4.1-flash, mistral, qwen3.8-27b
 skill: linus-torvalds-skill (language-agnostic)
@@ -55,8 +55,8 @@ Each variant is distilled from the same 350 patterns. Distill settings (mode, to
 |-------|------------|--------------|---------------------|---------------------|
 | gpt-oss-120b | [linus-torvalds-skill/gpt-oss/skill.md](linus-torvalds-skill/gpt-oss/skill.md) | single | 16000 (default) | balanced |
 | glm5.2 | [linus-torvalds-skill/glm5.2/skill.md](linus-torvalds-skill/glm5.2/skill.md) | single | 32000 | downgrade ONLY style/docs borderline, never correctness/error-handling |
-| glm5.3 | unknown | single | 32000 | — |
-| deepseek-v4.1-flash | unknown | single | 32000 | — |
+| glm5.3 | [linus-torvalds-skill/glm5.3/skill.md](linus-torvalds-skill/glm5.3/skill.md) | single | 32000 | none measured |
+| deepseek-v4.1-flash | [linus-torvalds-skill/deepseek-v4.1-flash/skill.md](linus-torvalds-skill/deepseek-v4.1-flash/skill.md) | single | 32000 | none measured |
 | mistral | [linus-torvalds-skill/mistral/skill.md](linus-torvalds-skill/mistral/skill.md) | two-stage | 16000 | under-rates → upgrade borderline |
 | qwen3.8-27b | [linus-torvalds-skill/qwen/skill.md](linus-torvalds-skill/qwen/skill.md) | single | 131072 | none measured |
 

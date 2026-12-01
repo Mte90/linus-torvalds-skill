@@ -255,7 +255,14 @@ def generate_markdown(
 
     # Generate table from runtime profiles
     skill_files = {}
-    for model_key in ("gpt-oss-120b", "glm5.2", "mistral-small-4-119b", "qwen3.8-27b"):
+    for model_key in (
+        "gpt-oss-120b",
+        "glm5.2",
+        "glm5.3",
+        "deepseek-v4.1-flash",
+        "mistral-small-4-119b",
+        "qwen3.8-27b",
+    ):
         # Map model key to display key (mistral-small-4-119b -> mistral)
         display_key = "mistral" if model_key == "mistral-small-4-119b" else model_key
         rel = _skill_path(model_key).relative_to(SKILL_DIR.parent)
@@ -263,6 +270,8 @@ def generate_markdown(
     severity_calib = {
         "gpt-oss-120b": "balanced",
         "glm5.2": "downgrade ONLY style/docs borderline, never correctness/error-handling",
+        "glm5.3": "none measured",
+        "deepseek-v4.1-flash": "none measured",
         "mistral": "under-rates → upgrade borderline",
         "qwen3.8-27b": "none measured",
     }

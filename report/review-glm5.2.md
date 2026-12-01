@@ -10,10 +10,7 @@ input_hash: 78fb43bc353107b476b049e0110291d690c26c8aa2fb792f058f03a429f18a35
 
 ## Review Summary
 
-**Model:** glm5.2
-**Files reviewed:** 5
-**Total findings:** 11
-**Findings by severity:** CRITICAL: 3, HIGH: 5, MEDIUM: 2, LOW: 1
+**Model:** glm5.2 · **Files reviewed:** 5 · **Total findings:** 11 · **Findings by severity:** CRITICAL: 3, HIGH: 5, MEDIUM: 2, LOW: 1
 
 ## Findings
 

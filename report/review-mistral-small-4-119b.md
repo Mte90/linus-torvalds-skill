@@ -10,10 +10,7 @@ input_hash: 0eb9d69914d5dcff95a1cf746f16e6fcc734f51c24c1bcdae34ca551a983f1e0
 
 ## Review Summary
 
-**Model:** mistral-small-4-119b
-**Files reviewed:** 4
-**Total findings:** 15
-**Findings by severity:** CRITICAL: 9, HIGH: 2, MEDIUM: 2, LOW: 2
+**Model:** mistral-small-4-119b · **Files reviewed:** 4 · **Total findings:** 15 · **Findings by severity:** CRITICAL: 9, HIGH: 2, MEDIUM: 2, LOW: 2
 
 ## Findings
 
