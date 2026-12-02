@@ -20,8 +20,8 @@ The six skill variants are **intentionally kept separate** — not unified. Same
 |---|---|---|---|---|
 | `linus-torvalds-skill/gpt-oss/skill.md` | gpt-oss-120b | 4,525 | Balanced, comprehensive | Recommended default |
 | `linus-torvalds-skill/glm5.2/skill.md` | glm5.2 | 9,145 | Most detailed, reasoning-heavy | Best for complex architecture reviews |
-| `linus-torvalds-skill/glm5.3/skill.md` | glm5.3 | 8,394 | Detailed, reasoning-heavy | Added 2026-11-24, divergence analysis pending |
-| `linus-torvalds-skill/deepseek-v4.1-flash/skill.md` | deepseek-v4.1-flash | 8,976 | Detailed | Added 2026-11-24, divergence analysis pending |
+| `linus-torvalds-skill/glm5.3/skill.md` | glm5.3 | 8,394 | Detailed, reasoning-heavy | Slower generation (reasoning model) |
+| `linus-torvalds-skill/deepseek-v4.1-flash/skill.md` | deepseek-v4.1-flash | 8,976 | Detailed | Fast reasoning variant |
 | `linus-torvalds-skill/mistral/skill.md` | mistral-small-4-119b | 4,395 | Concise, YAML-formatted | Fast, small-context models |
 | `linus-torvalds-skill/qwen/skill.md` | qwen3.8-27b | 4,591 | Balanced, practical | Recommended for general reviews |
 
@@ -34,17 +34,10 @@ See [docs/models.md](docs/models.md) for full variant details, token costs, and 
 - **Model-specific emphases**: GLM adds 15 detailed themes with 3-6 triggers each; Mistral compresses to 3 tiers; gpt-oss balances depth with readability
 - **Severity calibration drift**: Same triggers, different severity assignments (e.g., "fatal assertion" = reject in gpt-oss, request-changes in Mistral)
 - **Structural divergence**: GLM uses numbered themes (1-15), Mistral uses YAML headers, gpt-oss uses thematic groupings (A-J)
-- **Newest variants**: glm5.3 and deepseek-v4.1-flash (added 2026-11-24) — full divergence analysis pending, see [docs/divergence.md](docs/divergence.md)
 
 ### Use the skill in your AI coding assistant
 
-1. **Pick a skill variant** based on your needs (see Model Divergence Showcase above):
-   - `linus-torvalds-skill/gpt-oss/skill.md` — gpt-oss-120b (balanced, recommended default)
-   - `linus-torvalds-skill/glm5.2/skill.md` — glm5.2 (most detailed, for reasoning models)
-   - `linus-torvalds-skill/glm5.3/skill.md` — glm5.3 (detailed GLM reasoning variant)
-   - `linus-torvalds-skill/deepseek-v4.1-flash/skill.md` — deepseek-v4.1-flash (detailed, newest variant)
-   - `linus-torvalds-skill/mistral/skill.md` — mistral-small-4-119b (concise, for small-context models)
-   - `linus-torvalds-skill/qwen/skill.md` — qwen3.8-27b (balanced, practical)
+1. **Pick a skill variant** from the table above.
 
 2. **Add it to your system prompt** or skill registry:
    - Copy the contents of the `skill.md` you picked into your AI assistant's system prompt, OR
@@ -58,13 +51,7 @@ See [docs/models.md](docs/models.md) for full variant details, token costs, and 
 
 ### Use the soul persona
 
-1. **Pick a soul variant** from `soul/<variant>/soul.md`:
-   - `soul/gpt-oss/soul.md` — gpt-oss-120b
-   - `soul/glm5.2/soul.md` — glm5.2 (most detailed)
-   - `soul/glm5.3/soul.md` — glm5.3
-   - `soul/deepseek-v4.1-flash/soul.md` — deepseek-v4.1-flash
-   - `soul/mistral/soul.md` — mistral
-   - `soul/qwen/soul.md` — qwen3.8-27b
+1. **Pick a soul variant** — there is one per skill variant, in `soul/<variant>/soul.md`.
 
 2. **Use it as a system prompt** for Linus-style code review persona.
 
