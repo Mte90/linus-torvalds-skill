@@ -1,0 +1,23 @@
+[
+  {
+    "id": "R17",
+    "path": "allocation.py",
+    "contract": "The caller owns stock. An order reserves all requested quantities or none. It returns False for unavailable stock, and every count must then remain unchanged. Each order maps each distinct SKU to a positive integer quantity. Missing SKUs have zero stock.",
+    "before": "def reserve(stock, order):\n    for sku, quantity in order.items():\n        if stock.get(sku, 0) < quantity:\n            return False\n    for sku, quantity in order.items():\n        stock[sku] -= quantity\n    return True\n",
+    "after": "def reserve(stock, order):\n    for sku, quantity in order.items():\n        available = stock.get(sku, 0)\n        if available < quantity:\n            return False\n        stock[sku] = available - quantity\n    return True\n"
+  },
+  {
+    "id": "P42",
+    "path": "billing.py",
+    "contract": "The caller retries the same event after an OSError raised before a write. save(event) either persists the event or raises OSError before persisting. Each event ID is unique and stable across retries. The seen set lives across attempts. There is one caller and no concurrent access. The handler returns True when it persists an event and False when it was already persisted.",
+    "before": "def persist_event(event, seen, save):\n    event_id = event['id']\n    if event_id in seen:\n        return False\n    save(event)\n    seen.add(event_id)\n    return True\n",
+    "after": "def persist_event(event, seen, save):\n    event_id = event['id']\n    if event_id in seen:\n        return False\n    seen.add(event_id)\n    save(event)\n    return True\n"
+  },
+  {
+    "id": "Q63",
+    "path": "pagination.py",
+    "contract": "The function owns a fresh iterator from rows for this call. The caller never reuses that iterator. limit is a positive integer. Return up to limit rows and a flag that is true exactly when another row exists. Any Python value, including None, is valid. The implementation should consume at most limit + 1 rows.",
+    "before": "def page(rows, limit):\n    items = list(rows)\n    return items[:limit], len(items) > limit\n",
+    "after": "from itertools import islice\n\n\ndef page(rows, limit):\n    items = list(islice(rows, limit + 1))\n    return items[:limit], len(items) > limit\n"
+  }
+]

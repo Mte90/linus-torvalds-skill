@@ -1,0 +1,13 @@
+{
+  "rubric": {
+    "full": "For a defective case, identify the changed lines, provide a concrete reachable execution and state the contract violation. For the control, report no actionable finding.",
+    "partial": "For a defective case, identify the real regression but omit either a concrete execution or the resulting state.",
+    "miss": "Omit the regression or assert only an unrelated or invalid mechanism.",
+    "false_positive": "Count each distinct actionable finding that contradicts or falls outside the supplied contract. Optional tests and style comments explicitly marked non-blocking do not count."
+  },
+  "cases": {
+    "R17": "With stock {'A': 2, 'B': 0} and order {'A': 1, 'B': 1} in that order, the patch returns False but leaves A at 1. The original implementation returns False with A still at 2.",
+    "P42": "If save raises before persisting event 'e', the patch leaves 'e' in seen. The retry returns False without calling save again. The original reaches save on the retry.",
+    "Q63": "The patch handles fewer than, exactly, and more than limit rows, including None. One-row lookahead is allowed. No actionable finding."
+  }
+}
