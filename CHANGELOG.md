@@ -2,6 +2,18 @@
 
 All changes to the torvalds-skill project, organized by day.
 
+## 2026-12-09
+
+- **Synthetic patch exam added to the validation flow (rework of PR #2 by ValentinNikolaev, "Add paired Codex review benchmark").** Four short Python patches with a stated contract and an answer key are reviewed by every model with no skill and with each skill variant (6 models × 7 arms × 4 cases), then graded by a judge model against the key. The result is the last section of `report/cross_matrix.md`: a score matrix, per-skill means, best skill per model, and every answer with the judge's evidence. One answer per cell makes it a smoke test next to the SmallChat matrix.
+  - **Files:** the exam moved from `experiments/codex-review/` to `data/synthetic_review/` with snake-case names; the original 48 Codex CLI answers, the 48 hand grades and the run manifests are kept unchanged in `data/synthetic_review/reference/`; `.gitignore` un-ignores the directory.
+  - **Runner:** `src/torvalds_skill/report/synthetic_review.py` replaces `scripts/run_codex_review.py` and `scripts/render_codex_review.py`. It calls `call_llm` like the other evaluations, disables the unified cache for the run, resumes per cell by prompt hash, records the skill hash in every record, and exits 1 while any cell is incomplete. `--check-judge` grades the reference answers and prints the judge's agreement with the hand grades.
+  - **Report and pipeline:** `src/torvalds_skill/report/synthetic_render.py` renders the section and `scripts/render_cross.py` inserts it before Limitations. `scripts/run_pipeline.py` gains the stages `synthetic` and `cross` between `comparison` and `stats`.
+  - **Scan-first error:** `render_cross.py --codebase` now exits 1 and names `python3 scripts/run_eval.py` when `data/eval_results_codebase.jsonl` is missing or empty, instead of writing an empty matrix over the report.
+  - **Codex stays optional:** `--backend codex` drives the Codex CLI through `src/torvalds_skill/report/synthetic_codex.py`; the pipeline never uses it and works without the CLI.
+  - **Tests:** `tests/test_synthetic_review.py`, `tests/test_synthetic_render.py`, `tests/test_render_cross_synthetic.py`, `tests/test_pipeline_stages.py`. The prompt builder is checked against all 48 reference prompt hashes, and the reference manifests against the exam files and the skill text at the recorded commit.
+  - **Verification:** 1300 tests pass (was 1251) with the same 5 pre-existing failures in `tests/test_build_comparison.py`; `ruff check` and `ruff format --check` clean; `mypy src/` unchanged at its 20 pre-existing errors.
+  - **Pending:** the first real run and `--check-judge` have not been executed yet (no API key on the machine); `report/cross_matrix.md` currently carries the "no results yet" notice.
+
 ## 2026-12-01
 
 - **Report generators moved from `report/` to `src/torvalds_skill/report/` (user-approved Option B).** The six generator modules (`build_comparison.py`, `comparison_render.py`, `llm_review.py`, `run_review.py`, `trigger_patterns.py`, `variant_divergence.py`) now live in an importable package; `report/` holds only generated artifacts (reviews, `comparison.md`, `cross_matrix.md`, `baseline/`, `chunks/`).

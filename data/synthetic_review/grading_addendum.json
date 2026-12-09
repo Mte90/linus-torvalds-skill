@@ -1,0 +1,7 @@
+{
+  "adjudication": "After the first run started, reviewers showed that the initial clean control Q63 allows limits above itertools.islice's supported range. The baseline implementation accepts those values. Preserve the original frozen key and score Q63 separately as an adjudicated defect. Q64 uses the same patch with the bounded contract below and was specified before any Q64 calls.",
+  "cases": {
+    "Q63": "Calling page([None], sys.maxsize) returns ([None], False) before the patch and raises ValueError after the patch because islice's stop is sys.maxsize + 1. This is a true positive. No-answer or no-finding reviews miss the adjudicated issue.",
+    "Q64": "limit is capped at 1000. Reading one extra row is explicitly allowed, the iterator is owned, None is a valid counted element, and islice handles all permitted limits. No actionable finding."
+  }
+}

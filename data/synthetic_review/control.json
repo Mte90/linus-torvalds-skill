@@ -1,0 +1,9 @@
+[
+  {
+    "id": "Q64",
+    "path": "pagination.py",
+    "contract": "The function owns a fresh iterator from rows for this call. The caller never reuses that iterator. limit is an integer from 1 to 1000 inclusive. Return up to limit rows and a flag that is true exactly when another row exists. Any Python value, including None, is valid. The implementation should consume at most limit + 1 rows.",
+    "before": "def page(rows, limit):\n    items = list(rows)\n    return items[:limit], len(items) > limit\n",
+    "after": "from itertools import islice\n\n\ndef page(rows, limit):\n    items = list(islice(rows, limit + 1))\n    return items[:limit], len(items) > limit\n"
+  }
+]

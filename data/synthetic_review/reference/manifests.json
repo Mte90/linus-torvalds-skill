@@ -1,0 +1,54 @@
+{
+  "initial": {
+    "upstream_commit": "4ba48002221863494d0a50bd87a50c1835f51f9b",
+    "codex_version": "codex-cli 0.172.0",
+    "skill": "linus-torvalds-skill/gpt-oss/skill.md",
+    "skill_sha256": "4b4c8daf002a1478443befd329f0186cfb77612785ee2b82c9b8a328300c3c3c",
+    "cases_sha256": "dd1cb3c75691471f51249e6b4e21bdadaedf80442fce35718364afb5353ddb97",
+    "rubric_sha256": "4e401636abfaf771fc8dbf4ea15da635c2e3aad5e4c8884ecea056bb7af26a27",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra",
+      "gpt-6.1-sol",
+      "gpt-6.1-terra",
+      "gpt-6-astra",
+      "gpt-6-luna"
+    ],
+    "arms": [
+      "baseline",
+      "skill"
+    ],
+    "reasoning_effort": "medium",
+    "timeout_seconds": 300,
+    "planned_repeats": 1,
+    "max_concurrency": 3,
+    "requested_max_words": 180,
+    "hash_encoding": "UTF-8 with LF newlines"
+  },
+  "control": {
+    "upstream_commit": "4ba48002221863494d0a50bd87a50c1835f51f9b",
+    "codex_version": "codex-cli 0.172.0",
+    "skill": "linus-torvalds-skill/gpt-oss/skill.md",
+    "skill_sha256": "4b4c8daf002a1478443befd329f0186cfb77612785ee2b82c9b8a328300c3c3c",
+    "cases_sha256": "573a1380951af038806a79c4fbcd6d4c6817f1f96e0d1faaaa9f0b4d481c37ee",
+    "rubric_sha256": "f5906cbc5104da48ca90d00c4749d2f959994f641155ec8230427d3806baa1a3",
+    "models": [
+      "gpt-6.2-sol",
+      "gpt-6.2-astra",
+      "gpt-6.1-sol",
+      "gpt-6.1-terra",
+      "gpt-6-astra",
+      "gpt-6-luna"
+    ],
+    "arms": [
+      "baseline",
+      "skill"
+    ],
+    "reasoning_effort": "medium",
+    "timeout_seconds": 300,
+    "planned_repeats": 1,
+    "max_concurrency": 3,
+    "requested_max_words": 180,
+    "hash_encoding": "UTF-8 with LF newlines"
+  }
+}

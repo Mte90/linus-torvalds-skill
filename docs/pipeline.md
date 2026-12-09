@@ -28,7 +28,7 @@ Five stages, each with a single responsibility:
 ### Pipeline Orchestrator
 
 ```bash
-# Run the full pipeline (calibrate → distill → verify → soul → review → comparison → stats)
+# Run the full pipeline (calibrate → distill → soul → verify → review → comparison → synthetic → cross → stats)
 python3 scripts/run_pipeline.py
 
 # Dry-run (show commands without executing)
@@ -447,6 +447,61 @@ PYTHONPATH=src python3 scripts/render_cross.py --codebase --eval-provenance pre-
 | `--eval-provenance` | Which reviewer-prompt version produced the results (`decontaminated` default, or `pre-decontamination`). Stated in the report header, so a report cannot claim clean data when it was rendered from a contaminated run |
 
 Outputs: `report/cross_matrix.md` (cross-model matrix with Detection Score, severity and category breakdowns, and mermaid charts). Long-running eval logs go to `/tmp/` (for example `/tmp/eval_cross_run3.log`), not `report/`.
+
+## Synthetic patch exam (`src/torvalds_skill/report/synthetic_review.py`)
+
+A second, smaller check next to the SmallChat evaluation. Four short Python patches, each with a stated contract, are reviewed by every model with no skill and with each skill variant (6 models × 7 arms × 4 cases). Two patches carry a seeded regression, one carries a defect found while the experiment was built, and one is a clean control. One answer per cell makes it a smoke test, not a replacement for the cross matrix.
+
+**Inputs**
+
+- `data/synthetic_review/cases.json` and `control.json`: the patches with their contracts
+- `data/synthetic_review/grading_key.json` and `grading_addendum.json`: the rubric and the expected finding per case; the addendum supersedes the key for the cases it lists
+- Model profiles from `src/torvalds_skill/profiles.py`; API credentials from the environment, under the same contract as the review pipeline; the unified cache is disabled for the run
+
+**Per-cell flow**
+
+1. `make_prompt` gives the reviewer the contract, the original file and the patch; the skill arm adds the skill text
+2. The answer comes from `torvalds_skill.report.llm_review.call_llm`, one cell at a time on the main thread
+3. A judge model (`glm5.2` by default, `--judge-model`) grades the answer against the key: `full`, `partial` or `miss` on a defective case, `clean` or `false_positive` on the control, plus a count of false positives
+4. The record is written to `data/synthetic_review/results.jsonl`, one per cell, with the SHA-256 of the prompt and of the skill text
+
+**Resume safety**
+
+A cell is reused when its record carries the current prompt hash, a successful answer and a valid verdict. Everything else is repeated on the next run: a failed answer, a missing verdict, or any cell whose skill text changed. The no-skill arm never changes, so a skill regeneration only repeats the with-skill cells of that skill. The exit status is 0 only when every cell of the selected grid is complete.
+
+**Flags**
+
+```bash
+# Full grid
+python3 src/torvalds_skill/report/synthetic_review.py
+
+# Restrict the grid
+python3 src/torvalds_skill/report/synthetic_review.py --models glm5.2 --skills none,glm5.3
+
+# Judge the hand-graded reference answers and print the agreement
+python3 src/torvalds_skill/report/synthetic_review.py --check-judge
+```
+
+| Flag | Effect |
+|---|---|
+| `--models <m1,m2>` | Restrict the reviewer models; unknown names are rejected |
+| `--skills <s1,s2>` | Restrict the skill variants; `none` is the no-skill arm |
+| `--judge-model <m>` | Judge model (default `glm5.2`) |
+| `--out <path>` | Results file (default `data/synthetic_review/results.jsonl`) |
+| `--check-judge` | Grade the 48 reference answers and print a hand-grade-by-judge-grade table and the disagreements (48 judge calls) |
+| `--backend codex` | Drive the Codex CLI instead of the API (see below) |
+
+**Cost and prerequisites**
+
+The first full run makes 168 review calls and 168 judge calls, all on short prompts. `--check-judge` first verifies that the reference manifests in `data/synthetic_review/reference/` still match the exam files and the skill text at the recorded commit. With no API key the runner exits before the first call.
+
+**Pipeline stages**
+
+`scripts/run_pipeline.py` runs two stages between `comparison` and `stats`: `synthetic` (the runner above) and `cross` (`python3 scripts/render_cross.py --codebase`), which writes the Synthetic Patch Exam section into `report/cross_matrix.md` through `src/torvalds_skill/report/synthetic_render.py`. Until the exam has run, that section says so and names the command. The cross stage stops with an error until `python3 scripts/run_eval.py` has produced `data/eval_results_codebase.jsonl`.
+
+**Optional Codex backend**
+
+`--backend codex --models <m1,m2> --out <path>` sends the same prompts through the Codex CLI (`src/torvalds_skill/report/synthetic_codex.py`), which must be installed and logged in. It needs `--models` and an `--out` different from the default results file, and its records stay out of the cross matrix. The pipeline never uses this backend and works without the CLI.
 
 ## Data flow
 

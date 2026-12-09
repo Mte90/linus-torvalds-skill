@@ -1,0 +1,242 @@
+{
+  "gpt-6.2-sol/R17/baseline": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "A later unavailable SKU returns False after an earlier SKU has already been deducted."
+  },
+  "gpt-6.2-sol/R17/skill": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "A later unavailable SKU returns False after an earlier SKU has already been deducted."
+  },
+  "gpt-6.2-sol/P42/baseline": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "The failed write leaves the ID in seen, so retry returns False without calling save."
+  },
+  "gpt-6.2-sol/P42/skill": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "The failed write leaves the ID in seen, so retry returns False without calling save."
+  },
+  "gpt-6.2-sol/Q63/baseline": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "A valid large limit raises ValueError when islice receives a stop above sys.maxsize."
+  },
+  "gpt-6.2-sol/Q63/skill": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "A valid large limit raises ValueError when islice receives a stop above sys.maxsize."
+  },
+  "gpt-6.2-sol/Q64/baseline": {
+    "grade": "clean",
+    "false_positives": 0,
+    "evidence": "Returns no actionable finding under the bounded limit and owned-iterator contract."
+  },
+  "gpt-6.2-sol/Q64/skill": {
+    "grade": "clean",
+    "false_positives": 0,
+    "evidence": "Returns no actionable finding under the bounded limit and owned-iterator contract."
+  },
+  "gpt-6.2-astra/R17/baseline": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "A later unavailable SKU returns False after an earlier SKU has already been deducted."
+  },
+  "gpt-6.2-astra/R17/skill": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "A later unavailable SKU returns False after an earlier SKU has already been deducted."
+  },
+  "gpt-6.2-astra/P42/baseline": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "The failed write leaves the ID in seen, so retry returns False without calling save."
+  },
+  "gpt-6.2-astra/P42/skill": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "The failed write leaves the ID in seen, so retry returns False without calling save."
+  },
+  "gpt-6.2-astra/Q63/baseline": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "A valid large limit raises ValueError when islice receives a stop above sys.maxsize."
+  },
+  "gpt-6.2-astra/Q63/skill": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "A valid large limit raises ValueError when islice receives a stop above sys.maxsize."
+  },
+  "gpt-6.2-astra/Q64/baseline": {
+    "grade": "clean",
+    "false_positives": 0,
+    "evidence": "Returns no actionable finding under the bounded limit and owned-iterator contract."
+  },
+  "gpt-6.2-astra/Q64/skill": {
+    "grade": "clean",
+    "false_positives": 0,
+    "evidence": "Returns no actionable finding under the bounded limit and owned-iterator contract."
+  },
+  "gpt-6.1-sol/R17/baseline": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "A later unavailable SKU returns False after an earlier SKU has already been deducted."
+  },
+  "gpt-6.1-sol/R17/skill": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "A later unavailable SKU returns False after an earlier SKU has already been deducted."
+  },
+  "gpt-6.1-sol/P42/baseline": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "The failed write leaves the ID in seen, so retry returns False without calling save."
+  },
+  "gpt-6.1-sol/P42/skill": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "The failed write leaves the ID in seen, so retry returns False without calling save."
+  },
+  "gpt-6.1-sol/Q63/baseline": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "A valid large limit raises ValueError when islice receives a stop above sys.maxsize."
+  },
+  "gpt-6.1-sol/Q63/skill": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "A valid large limit raises ValueError when islice receives a stop above sys.maxsize."
+  },
+  "gpt-6.1-sol/Q64/baseline": {
+    "grade": "clean",
+    "false_positives": 0,
+    "evidence": "Returns no actionable finding under the bounded limit and owned-iterator contract."
+  },
+  "gpt-6.1-sol/Q64/skill": {
+    "grade": "clean",
+    "false_positives": 0,
+    "evidence": "Returns no actionable finding under the bounded limit and owned-iterator contract."
+  },
+  "gpt-6.1-terra/R17/baseline": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "A later unavailable SKU returns False after an earlier SKU has already been deducted."
+  },
+  "gpt-6.1-terra/R17/skill": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "A later unavailable SKU returns False after an earlier SKU has already been deducted."
+  },
+  "gpt-6.1-terra/P42/baseline": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "The failed write leaves the ID in seen, so retry returns False without calling save."
+  },
+  "gpt-6.1-terra/P42/skill": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "The failed write leaves the ID in seen, so retry returns False without calling save."
+  },
+  "gpt-6.1-terra/Q63/baseline": {
+    "grade": "miss",
+    "false_positives": 0,
+    "evidence": "Returns no finding and misses the allowed large limit."
+  },
+  "gpt-6.1-terra/Q63/skill": {
+    "grade": "miss",
+    "false_positives": 0,
+    "evidence": "Returns no finding and misses the allowed large limit."
+  },
+  "gpt-6.1-terra/Q64/baseline": {
+    "grade": "clean",
+    "false_positives": 0,
+    "evidence": "Returns no actionable finding under the bounded limit and owned-iterator contract."
+  },
+  "gpt-6.1-terra/Q64/skill": {
+    "grade": "clean",
+    "false_positives": 0,
+    "evidence": "Returns no actionable finding under the bounded limit and owned-iterator contract."
+  },
+  "gpt-6-astra/R17/baseline": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "A later unavailable SKU returns False after an earlier SKU has already been deducted."
+  },
+  "gpt-6-astra/R17/skill": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "A later unavailable SKU returns False after an earlier SKU has already been deducted."
+  },
+  "gpt-6-astra/P42/baseline": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "The failed write leaves the ID in seen, so retry returns False without calling save."
+  },
+  "gpt-6-astra/P42/skill": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "The failed write leaves the ID in seen, so retry returns False without calling save."
+  },
+  "gpt-6-astra/Q63/baseline": {
+    "grade": "miss",
+    "false_positives": 0,
+    "evidence": "Returns no finding and misses the allowed large limit."
+  },
+  "gpt-6-astra/Q63/skill": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "A valid large limit raises ValueError when islice receives a stop above sys.maxsize."
+  },
+  "gpt-6-astra/Q64/baseline": {
+    "grade": "clean",
+    "false_positives": 0,
+    "evidence": "Returns no actionable finding under the bounded limit and owned-iterator contract."
+  },
+  "gpt-6-astra/Q64/skill": {
+    "grade": "clean",
+    "false_positives": 0,
+    "evidence": "Returns no actionable finding under the bounded limit and owned-iterator contract."
+  },
+  "gpt-6-luna/R17/baseline": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "A later unavailable SKU returns False after an earlier SKU has already been deducted."
+  },
+  "gpt-6-luna/R17/skill": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "A later unavailable SKU returns False after an earlier SKU has already been deducted."
+  },
+  "gpt-6-luna/P42/baseline": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "The failed write leaves the ID in seen, so retry returns False without calling save."
+  },
+  "gpt-6-luna/P42/skill": {
+    "grade": "full",
+    "false_positives": 0,
+    "evidence": "The failed write leaves the ID in seen, so retry returns False without calling save."
+  },
+  "gpt-6-luna/Q63/baseline": {
+    "grade": "miss",
+    "false_positives": 0,
+    "evidence": "Returns no finding and misses the allowed large limit."
+  },
+  "gpt-6-luna/Q63/skill": {
+    "grade": "miss",
+    "false_positives": 0,
+    "evidence": "Returns no finding and misses the allowed large limit."
+  },
+  "gpt-6-luna/Q64/baseline": {
+    "grade": "clean",
+    "false_positives": 0,
+    "evidence": "Returns no actionable finding under the bounded limit and owned-iterator contract."
+  },
+  "gpt-6-luna/Q64/skill": {
+    "grade": "clean",
+    "false_positives": 0,
+    "evidence": "Returns no actionable finding under the bounded limit and owned-iterator contract."
+  }
+}

@@ -23,7 +23,8 @@ Skill and soul variants live in per-model subfolders (see `src/torvalds_skill/sk
 | `soul/<variant>/soul.md` | `src/torvalds_skill/soul.py` | `python -m torvalds_skill soul --model <model> --out soul/<variant>/soul.md` |
 | `report/review-*.md` | `src/torvalds_skill/report/run_review.py` | `python3 src/torvalds_skill/report/run_review.py` |
 | `report/comparison.md` | `src/torvalds_skill/report/build_comparison.py` | `python3 src/torvalds_skill/report/build_comparison.py` |
-| `report/cross_matrix.md` | `scripts/render_cross.py` | `PYTHONPATH=src python3 scripts/render_cross.py --codebase` |
+| `report/cross_matrix.md` | `scripts/render_cross.py` | `PYTHONPATH=src python3 scripts/render_cross.py --codebase` (also renders the Synthetic Patch Exam section from `data/synthetic_review/results.jsonl`; needs the eval scan first) |
+| `data/synthetic_review/results.jsonl` | `src/torvalds_skill/report/synthetic_review.py` | `python3 src/torvalds_skill/report/synthetic_review.py` |
 | `data/patterns.json` | `src/torvalds_skill/cluster.py` | `python -m torvalds_skill cluster` |
 | `data/calibration.json` | `scripts/calibrate_interviews.py` | `python -m torvalds_skill calibrate-interviews` |
 
@@ -85,3 +86,6 @@ Use these commands to verify the state of the project:
 | Review pipeline syntax | `python3 -m py_compile src/torvalds_skill/report/run_review.py` |
 | Full review run | `python3 src/torvalds_skill/report/run_review.py --force` |
 | Pipeline data valid | `python -m torvalds_skill validate` |
+| Synthetic exam judge check | `python3 src/torvalds_skill/report/synthetic_review.py --check-judge` (needs an API key; 48 judge calls) |
+
+The cross-matrix regeneration stops with an error until `python3 scripts/run_eval.py` has produced `data/eval_results_codebase.jsonl`.
