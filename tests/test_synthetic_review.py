@@ -71,7 +71,7 @@ def fake_llm(monkeypatch: pytest.MonkeyPatch) -> tuple[list[dict[str, Any]], lis
             }
         )
         reply = replies.pop(0)
-        if isinstance(reply, Exception):
+        if isinstance(reply, BaseException):
             raise reply
         return reply
 
@@ -151,29 +151,29 @@ def test_grid_covers_every_model_with_no_skill_and_every_skill() -> None:
 
 
 def test_plan_cell(exam: dict[str, Any]) -> None:
-    complete = {"prompt_sha256": "abc", "status": "ok", "judge": {"grade": "full"}}
-    assert sr.plan_cell(None, "abc", "R17", exam) == (True, True)
-    assert sr.plan_cell({"prompt_sha256": "old", "status": "ok"}, "abc", "R17", exam) == (
+    judge = sr.JUDGE_MODEL
+
+    def stored(status: str = "ok", verdict: dict[str, str] | None = None) -> dict[str, Any]:
+        return {
+            "prompt_sha256": "abc",
+            "status": status,
+            "judge": verdict if verdict is not None else {"model": judge, "grade": "full"},
+        }
+
+    assert sr.plan_cell(None, "abc", "R17", exam, judge) == (True, True)
+    assert sr.plan_cell({"prompt_sha256": "old", "status": "ok"}, "abc", "R17", exam, judge) == (
         True,
         True,
     )
-    assert sr.plan_cell({"prompt_sha256": "abc", "status": "failed"}, "abc", "R17", exam) == (
-        True,
-        True,
-    )
+    assert sr.plan_cell(stored(status="failed"), "abc", "R17", exam, judge) == (True, True)
+    assert sr.plan_cell(stored(verdict={}), "abc", "R17", exam, judge) == (False, True)
     assert sr.plan_cell(
-        {"prompt_sha256": "abc", "status": "ok", "judge": None}, "abc", "R17", exam
-    ) == (
-        False,
-        True,
-    )
+        stored(verdict={"model": judge, "grade": "clean"}), "abc", "R17", exam, judge
+    ) == (False, True)
     assert sr.plan_cell(
-        {"prompt_sha256": "abc", "status": "ok", "judge": {"grade": "clean"}}, "abc", "R17", exam
-    ) == (
-        False,
-        True,
-    )
-    assert sr.plan_cell(complete, "abc", "R17", exam) == (False, False)
+        stored(verdict={"model": "glm5.3", "grade": "full"}), "abc", "R17", exam, judge
+    ) == (False, True)
+    assert sr.plan_cell(stored(), "abc", "R17", exam, judge) == (False, False)
 
 
 def test_run_writes_one_complete_record_per_cell(
@@ -208,6 +208,19 @@ def test_run_writes_one_complete_record_per_cell(
     assert results[MODEL, "none", "R17"]["judge"]["grade"] == "miss"
 
 
+def test_each_finished_cell_is_saved_before_the_next_call(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, key: None, fake_llm: tuple[list, list]
+) -> None:
+    calls, replies = fake_llm
+    replies.extend([ANSWER, MISS, KeyboardInterrupt()])
+    out = tmp_path / "results.jsonl"
+
+    with pytest.raises(KeyboardInterrupt):
+        run_main(monkeypatch, "--models", MODEL, "--skills", "none", "--out", str(out))
+
+    assert list(sr.load_results(out)) == [(MODEL, "none", "R17")]
+
+
 def test_rerun_reuses_complete_cells(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, key: None, fake_llm: tuple[list, list]
 ) -> None:
@@ -219,6 +232,22 @@ def test_rerun_reuses_complete_cells(
 
     assert run_main(monkeypatch, *argv) == 0
     assert len(calls) == 8
+
+
+def test_cells_graded_by_another_judge_are_graded_again(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, key: None, fake_llm: tuple[list, list]
+) -> None:
+    calls, replies = fake_llm
+    queue_cells(replies)
+    out = tmp_path / "results.jsonl"
+    argv = ("--models", MODEL, "--skills", "none", "--out", str(out))
+    assert run_main(monkeypatch, *argv) == 0
+    replies.extend([MISS, MISS, MISS, CLEAN])
+
+    assert run_main(monkeypatch, *argv, "--judge-model", "glm5.3") == 0
+
+    assert [call["model"] for call in calls[8:]] == ["glm5.3"] * 4
+    assert {record["judge"]["model"] for record in sr.load_results(out).values()} == {"glm5.3"}
 
 
 def test_stale_prompt_is_reanswered_and_replaced(
@@ -520,6 +549,10 @@ def test_decode_turn_outcomes() -> None:
 def test_codex_backend_requires_models_and_a_separate_output(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
+    # The real results file may exist in the checkout; the guard is about the default path.
+    default_out = tmp_path / "data" / "synthetic_review" / "results.jsonl"
+    monkeypatch.setattr(sr, "_ROOT", tmp_path)
+    monkeypatch.setattr(sr, "RESULTS_PATH", default_out)
     monkeypatch.setenv("CACHE_ENABLED", "1")  # restored by pytest; main() turns the cache off
     monkeypatch.setattr(sys, "argv", ["synthetic_review.py", "--backend", "codex"])
     with pytest.raises(SystemExit) as exc:
@@ -534,7 +567,7 @@ def test_codex_backend_requires_models_and_a_separate_output(
         sr.main()
     assert exc.value.code == 2
     assert "--out must differ" in capsys.readouterr().err
-    assert not sr.RESULTS_PATH.exists()
+    assert not default_out.exists()
 
 
 def test_results_file_is_not_ignored_by_git() -> None:

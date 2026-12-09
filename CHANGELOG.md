@@ -11,8 +11,10 @@ All changes to the torvalds-skill project, organized by day.
   - **Scan-first error:** `render_cross.py --codebase` now exits 1 and names `python3 scripts/run_eval.py` when `data/eval_results_codebase.jsonl` is missing or empty, instead of writing an empty matrix over the report.
   - **Codex stays optional:** `--backend codex` drives the Codex CLI through `src/torvalds_skill/report/synthetic_codex.py`; the pipeline never uses it and works without the CLI.
   - **Tests:** `tests/test_synthetic_review.py`, `tests/test_synthetic_render.py`, `tests/test_render_cross_synthetic.py`, `tests/test_pipeline_stages.py`. The prompt builder is checked against all 48 reference prompt hashes, and the reference manifests against the exam files and the skill text at the recorded commit.
-  - **Verification:** 1300 tests pass (was 1251) with the same 5 pre-existing failures in `tests/test_build_comparison.py`; `ruff check` and `ruff format --check` clean; `mypy src/` unchanged at its 20 pre-existing errors.
-  - **Pending:** the first real run and `--check-judge` have not been executed yet (no API key on the machine); `report/cross_matrix.md` currently carries the "no results yet" notice.
+  - **Verification:** 1302 tests pass (was 1251) with the same 5 pre-existing failures in `tests/test_build_comparison.py`; `ruff check` and `ruff format --check` clean; `mypy src/` unchanged at its 20 pre-existing errors.
+  - **Judge check:** `--check-judge` agrees with the hand grades on all 48 reference answers (31 `full`, 12 `clean`, 5 `miss`; no false-positive count differs), and the reference manifests still match the exam files and the skill text at the recorded commit.
+  - **Runner hardening before the first real run:** every finished cell is saved before the next call, so an interrupted run costs at most one cell; a verdict stored from another judge model is graded again, so `--judge-model` is never a silent no-op.
+  - **First full run (Regolo API, judge `glm5.2`):** all 168 cells are complete in `data/synthetic_review/results.jsonl` and the section in `report/cross_matrix.md` now shows the score matrix, per-skill means, best skill per model and every answer. Three cells (two qwen3.8-27b with a skill, one glm5.2 without) first returned reasoning-only answers and succeeded on a second run of the stage. No false positives in any cell; the scores are in the report, not typed here.
 
 ## 2026-12-01
 

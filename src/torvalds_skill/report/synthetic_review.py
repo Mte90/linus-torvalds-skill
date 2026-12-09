@@ -220,13 +220,22 @@ def grade_with_judge(
     }
 
 
-def has_verdict(record: dict[str, Any], case_id: str, exam: dict[str, Any]) -> bool:
+def has_verdict(
+    record: dict[str, Any], case_id: str, exam: dict[str, Any], judge_model: str
+) -> bool:
+    """True when the record holds a usable verdict from the given judge."""
     judge = record.get("judge") or {}
-    return judge.get("grade") in accepted_grades(case_id, exam)
+    return judge.get("model") == judge_model and judge.get("grade") in accepted_grades(
+        case_id, exam
+    )
 
 
 def plan_cell(
-    record: dict[str, Any] | None, prompt_sha256: str, case_id: str, exam: dict[str, Any]
+    record: dict[str, Any] | None,
+    prompt_sha256: str,
+    case_id: str,
+    exam: dict[str, Any],
+    judge_model: str,
 ) -> tuple[bool, bool]:
     """Return (answer needed, judge needed) for one cell, given its stored record."""
     if (
@@ -235,7 +244,7 @@ def plan_cell(
         or record.get("status") != "ok"
     ):
         return True, True
-    return False, not has_verdict(record, case_id, exam)
+    return False, not has_verdict(record, case_id, exam, judge_model)
 
 
 def answer_cell(
@@ -341,7 +350,8 @@ def run(args: argparse.Namespace) -> int:
     exam = load_exam()
     grid = select_grid(_split(args.models), _split(args.skills))
     path = Path(args.out)
-    results = load_results(path)
+    keep = {(model, skill, case["id"]) for model, skill in full_grid() for case in exam["cases"]}
+    results = {cell: record for cell, record in load_results(path).items() if cell in keep}
     skill_texts = {skill: read_skill(skill) for _, skill in grid}
     incomplete: list[str] = []
     for model, skill in grid:
@@ -349,7 +359,9 @@ def run(args: argparse.Namespace) -> int:
             cell_id = f"{model} {skill} {case['id']}"
             prompt = make_prompt(case, skill_texts[skill])
             stored = results.get((model, skill, case["id"]))
-            answer_needed, judge_needed = plan_cell(stored, text_digest(prompt), case["id"], exam)
+            answer_needed, judge_needed = plan_cell(
+                stored, text_digest(prompt), case["id"], exam, args.judge_model
+            )
             if answer_needed:
                 record = build_record(
                     model,
@@ -373,12 +385,15 @@ def run(args: argparse.Namespace) -> int:
                 )
             results[(model, skill, case["id"])] = record
             if answer_needed or judge_needed:
+                # A run makes hundreds of paid calls: each finished cell reaches the disk
+                # before the next one starts, so an interruption costs at most one cell.
+                save_results(path, results)
                 grade = (record.get("judge") or {}).get("grade") or record["status"]
                 print(f"{cell_id}: {grade}", file=sys.stderr)
-            if record["status"] != "ok" or not has_verdict(record, case["id"], exam):
+            if record["status"] != "ok" or not has_verdict(
+                record, case["id"], exam, args.judge_model
+            ):
                 incomplete.append(cell_id)
-    keep = {(model, skill, case["id"]) for model, skill in full_grid() for case in exam["cases"]}
-    save_results(path, {cell: record for cell, record in results.items() if cell in keep})
 
     total = len(grid) * len(exam["cases"])
     print(f"{total - len(incomplete)}/{total} cells complete")

@@ -486,7 +486,7 @@ python3 src/torvalds_skill/report/synthetic_review.py --check-judge
 |---|---|
 | `--models <m1,m2>` | Restrict the reviewer models; unknown names are rejected |
 | `--skills <s1,s2>` | Restrict the skill variants; `none` is the no-skill arm |
-| `--judge-model <m>` | Judge model (default `glm5.2`) |
+| `--judge-model <m>` | Judge model (default `glm5.2`); cells already graded by another judge are graded again |
 | `--out <path>` | Results file (default `data/synthetic_review/results.jsonl`) |
 | `--check-judge` | Grade the 48 reference answers and print a hand-grade-by-judge-grade table and the disagreements (48 judge calls) |
 | `--backend codex` | Drive the Codex CLI instead of the API (see below) |
