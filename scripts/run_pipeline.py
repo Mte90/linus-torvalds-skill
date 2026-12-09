@@ -45,6 +45,8 @@ def main():
             "soul",
             "review",
             "comparison",
+            "synthetic",
+            "cross",
             "stats",
             "all",
         ],
@@ -94,6 +96,8 @@ def main():
         *(("verify", cmd) for cmd in build_verify_commands()),
         ("review", ["python3", "src/torvalds_skill/report/run_review.py"]),
         ("comparison", ["python3", "src/torvalds_skill/report/build_comparison.py"]),
+        ("synthetic", ["python3", "src/torvalds_skill/report/synthetic_review.py"]),
+        ("cross", ["python3", "scripts/render_cross.py", "--codebase"]),
         ("stats", ["python3", "scripts/generate_variant_table.py"]),
     ]
 

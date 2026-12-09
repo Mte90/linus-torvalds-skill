@@ -18,6 +18,8 @@ Three roles are at play:
 
 A pairing is written `A × B`: reviewer model `A` reads the code using the skill written by `B`. `A × A` is the native pairing. For baseline-vs-skill analysis (does the skill help or hurt each model?), see [report/comparison.md](report/comparison.md).
 
+The report ends with a Synthetic Patch Exam section, described in [docs/pipeline.md](docs/pipeline.md).
+
 ## Verdict
 
 A **pairing** is one reviewer model plus one skill, written `A × B`: reviewer `A` reads the code using the skill written by `B`. `A × A` is the **native** pairing, where a model uses its own skill.
@@ -694,6 +696,10 @@ Each sub-score is the mean over evaluated reviews on a 0–2 scale; values vary 
 | qwen3.8-27b | 2.0 | 1.5 | 1.3 | 2.0 | 2.0 | 2.0 |
 | No skill (baseline) | 2.0 | 2.0 | 1.5 | 1.9 | 2.0 | 2.0 |
 
+
+## Synthetic Patch Exam
+
+No synthetic exam results yet. Run `python3 scripts/run_pipeline.py --stage synthetic` (see docs/pipeline.md).
 
 ## Limitations
 

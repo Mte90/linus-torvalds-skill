@@ -47,6 +47,11 @@ from torvalds_skill.provenance import (
 from torvalds_skill.provenance import (
     limitation as provenance_limitation,
 )
+from torvalds_skill.report.synthetic_render import (  # noqa: E402
+    HEADING,
+    NOTICE,
+    render_synthetic_section,
+)
 from torvalds_skill.severity import GROUND_TRUTH_SEVERITIES as SEVERITY_ORDER  # noqa: E402
 
 # Noise threshold for DS comparisons (used in overview note and verdict)
@@ -489,6 +494,7 @@ def render_markdown(
     has_baseline: bool = False,
     eval_provenance: EvalProvenance = "decontaminated",
     codebase_mode: bool = False,
+    synthetic_section: list[str] | None = None,
 ) -> None:
     """Render the cross-model evaluation matrix as markdown with extended sections.
 
@@ -507,6 +513,8 @@ def render_markdown(
             Stated in the report header so a report cannot silently claim clean data.
         baseline_cell_data: Dict mapping model -> baseline metrics (skill="none")
         has_baseline: Whether baseline data exists
+        synthetic_section: List of markdown lines for the Synthetic Patch Exam section.
+            None means the notice lines.
     """
     lines: list[str] = []
 
@@ -563,6 +571,10 @@ def render_markdown(
         "written by `B`. `A × A` is the native pairing. "
         "For baseline-vs-skill analysis (does the skill help or hurt each model?), see "
         "[report/comparison.md](report/comparison.md).\n"
+    )
+    lines.append(
+        "The report ends with a Synthetic Patch Exam section, described in "
+        "[docs/pipeline.md](docs/pipeline.md).\n"
     )
 
     # Plain-language verdict (computed up-front from the whole matrix)
@@ -1805,6 +1817,9 @@ def render_markdown(
             lines.append(row)
         lines.append("\n")
 
+    # Synthetic Patch Exam section: None means the exam has not been run yet
+    lines.extend(synthetic_section or [HEADING, "", NOTICE, ""])
+
     # Phase 4: Add Limitations section (skeleton part 4)
     lines.append("## Limitations\n")
     if codebase_mode:
@@ -1898,6 +1913,12 @@ def main() -> None:
         default=Path("data/benchmark.jsonl"),
         help="Ground truth bugs file for codebase mode (default: data/benchmark.jsonl)",
     )
+    parser.add_argument(
+        "--synthetic-results",
+        type=Path,
+        default=Path("data/synthetic_review/results.jsonl"),
+        help="Synthetic exam results file (default: data/synthetic_review/results.jsonl)",
+    )
 
     args = parser.parse_args()
 
@@ -1914,6 +1935,19 @@ def main() -> None:
     # Separate baseline records (skill=="none") from skill records
     baseline_results, skill_results = separate_baseline_from_skills(all_results)
 
+    synthetic_section = render_synthetic_section(args.synthetic_results, MODELS)
+
+    # Codebase mode has a single input file. An empty matrix would silently erase a
+    # real report, so stop and say which command produces that file.
+    if args.codebase and not all_results:
+        print(
+            f"error: no codebase eval results at {args.codebase_results}. "
+            f"Run the scan first: python3 scripts/run_eval.py "
+            f'(it writes {args.codebase_results}; see docs/pipeline.md, "Evaluation").',
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
     if not all_results:
         print("No eval results found. Generating empty matrix.")
         models = MODELS
@@ -1927,6 +1961,7 @@ def main() -> None:
             diff_records,
             args.out,
             eval_provenance=args.eval_provenance,
+            synthetic_section=synthetic_section,
         )
         print(f"Empty matrix written to {args.out}")
         return
@@ -1983,6 +2018,7 @@ def main() -> None:
         has_baseline=len(baseline_results) > 0,
         eval_provenance=args.eval_provenance,
         codebase_mode=bool(args.codebase),
+        synthetic_section=synthetic_section,
     )
     print(f"Matrix written to {args.out}")
 
