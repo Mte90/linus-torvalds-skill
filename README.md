@@ -10,6 +10,8 @@ The skill was validated on [antirez/smallchat](https://github.com/antirez/smallc
 
 A full cross-evaluation — every reviewer model paired with every skill variant plus a no-skill baseline (6 reviewer models × 7 arms) — is scored against the 43 ground-truth bugs in [`data/benchmark.jsonl`](data/benchmark.jsonl) and rendered in [`report/cross_matrix.md`](report/cross_matrix.md). See [`docs/pipeline.md`](docs/pipeline.md) ("Evaluation") for the workflow.
 
+A second, smaller check, the synthetic patch exam, is the last section of [`report/cross_matrix.md`](report/cross_matrix.md); the method is in [`docs/pipeline.md`](docs/pipeline.md) ("Synthetic patch exam").
+
 ## Quick Start
 
 ### Model Divergence Showcase
@@ -91,7 +93,7 @@ See [`docs/pipeline.md`](docs/pipeline.md) for full configuration, caching, and 
 ## Regenerate
 
 ```bash
-# Full pipeline (calibrate → distill → verify → soul → review → comparison → stats)
+# Full pipeline (calibrate → distill → soul → verify → review → comparison → synthetic → cross → stats)
 python3 scripts/run_pipeline.py
 
 # Dry-run (shows commands without executing)
@@ -100,6 +102,7 @@ python3 scripts/run_pipeline.py --dry-run
 # Individual stages
 python3 scripts/run_pipeline.py --stage distill
 python3 scripts/run_pipeline.py --stage soul
+python3 scripts/run_pipeline.py --stage synthetic
 ```
 
 See [`docs/pipeline.md`](docs/pipeline.md) for full stage details and [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) for the regeneration table.
