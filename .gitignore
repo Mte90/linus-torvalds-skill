@@ -25,6 +25,7 @@ data/*
 !data/eval_diffs.schema.json
 !data/eval_results.jsonl
 !data/eval_results_cross.jsonl
+!data/synthetic_review/
 # Intermediate/throwaway eval files stay ignored.
 data/eval_results*.bak.*
 data/eval_results*.tmp
