@@ -129,7 +129,7 @@ class TestSectionOrder:
         content = comparison_path.read_text(encoding="utf-8")
         lines = content.split("\n")
 
-        # Find the first ## heading (should be About this report)
+        # Find the first ## heading (should be Contents, then About this report)
         first_section_line = None
         for i, line in enumerate(lines):
             if line.strip().startswith("## "):
@@ -137,8 +137,19 @@ class TestSectionOrder:
                 break
 
         assert first_section_line is not None, "No ## headings found in comparison.md"
-        assert "About this report" in lines[first_section_line], (
-            f"First ## heading should be 'About this report', got: {lines[first_section_line]}"
+        # The first ## heading should be Contents (added by TOC), second should be About this report
+        assert "Contents" in lines[first_section_line], (
+            f"First ## heading should be 'Contents', got: {lines[first_section_line]}"
+        )
+        # Find the second ## heading (should be About this report)
+        second_section_line = None
+        for i in range(first_section_line + 1, len(lines)):
+            if lines[i].strip().startswith("## "):
+                second_section_line = i
+                break
+        assert second_section_line is not None, "No second ## heading found in comparison.md"
+        assert "About this report" in lines[second_section_line], (
+            f"Second ## heading should be 'About this report', got: {lines[second_section_line]}"
         )
 
     def test_skill_generation_under_evidence(self):

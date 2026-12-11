@@ -6,6 +6,25 @@ Judge: GLM5.2, a fixed external model applied at generation time (`--judge-model
 
 > **Evaluation provenance:** the reviewer prompt carried only the code under review, never the ground-truth bug list (enforced by regression tests in [tests/test_eval.py](tests/test_eval.py)). Every number below therefore measures detection, not transcription.
 
+## Contents
+
+- [About this report](#about-this-report)
+- [Verdict](#verdict)
+- [Overview Matrix](#overview-matrix)
+- [Precision Matrix](#precision-matrix)
+- [Recall Matrix](#recall-matrix)
+- [Native Pairing Ranking (model == skill)](#native-pairing-ranking-model--skill)
+- [Best Pairing by Metric](#best-pairing-by-metric)
+- [Marginal Analysis](#marginal-analysis)
+- [Bug Discovery Ranking](#bug-discovery-ranking)
+- [New Bug Candidates](#new-bug-candidates)
+- [Cross-Only Discoveries](#cross-only-discoveries)
+- [Consensus Analysis](#consensus-analysis)
+- [Native Pairing Advantage](#native-pairing-advantage)
+- [Best Skill per Model](#best-skill-per-model)
+- [Judge Score Detail](#judge-score-detail)
+- [Synthetic Patch Exam](#synthetic-patch-exam)
+- [Limitations](#limitations)
 ## About this report
 
 This report answers: **which model+skill combination detects bugs best?** It is a cross-model evaluation on the real SmallChat codebase (43 ground-truth bugs).

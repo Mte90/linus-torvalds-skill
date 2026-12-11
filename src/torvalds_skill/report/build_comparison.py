@@ -37,6 +37,7 @@ from torvalds_skill.matching import (  # noqa: E402
     match_finding_to_bug,
     normalize_filename,
 )
+from torvalds_skill.report.markdown_toc import insert_toc  # noqa: E402
 from torvalds_skill.severity import SEVERITY_MAP  # noqa: E402
 
 # Models and their review files
@@ -1573,6 +1574,10 @@ def main():
 
     # Write output
     output_path = report_dir / "comparison.md"
+    if markdown:
+        lines = markdown.split("\n")
+        lines = insert_toc(lines)
+        markdown = "\n".join(lines)
     output_path.write_text(markdown)
 
     print(f"Generated {output_path}")

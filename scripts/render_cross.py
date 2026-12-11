@@ -47,6 +47,7 @@ from torvalds_skill.provenance import (
 from torvalds_skill.provenance import (
     limitation as provenance_limitation,
 )
+from torvalds_skill.report.markdown_toc import insert_toc  # noqa: E402
 from torvalds_skill.report.synthetic_render import (  # noqa: E402
     HEADING,
     NOTICE,
@@ -1849,6 +1850,7 @@ def render_markdown(
     )
     lines.append("\n")
 
+    lines = insert_toc(lines)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text("\n".join(lines), encoding="utf-8")
 

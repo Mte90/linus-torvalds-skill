@@ -1,6 +1,6 @@
 ---
 title: Model Comparison — SmallChat Review
-date: 2026-12-01
+date: 2026-12-11
 codebase: antirez/smallchat
 models: gpt-oss-120b, glm5.2, glm5.3, deepseek-v4.1-flash, mistral, qwen3.8-27b
 skill: linus-torvalds-skill (language-agnostic)
@@ -16,6 +16,21 @@ Dataset: SmallChat codebase (~706 LOC), 4 models reviewed with and without the L
 
 > **Note:** The judge (GLM5.2) also participates as a reviewer: judge scores may reflect self-preference.
 
+## Contents
+
+- [About this report](#about-this-report)
+- [Metrics Summary](#metrics-summary)
+- [Skill Generation Per Model](#skill-generation-per-model)
+- [Finding Consensus Matrix](#finding-consensus-matrix)
+- [Severity Disagreement Table](#severity-disagreement-table)
+- [Trigger Coverage Comparison](#trigger-coverage-comparison)
+- [With-Skill vs Baseline Comparison](#with-skill-vs-baseline-comparison)
+- [Per-Model Bug Comparison (Baseline vs With-Skill)](#per-model-bug-comparison-baseline-vs-with-skill)
+- [Qualitative Analysis](#qualitative-analysis)
+- [SmallChat Benchmark](#smallchat-benchmark)
+- [Calibration (Refusal)](#calibration-refusal)
+- [Limitations](#limitations)
+- [Executive Summary](#executive-summary)
 ## About this report
 
 This report answers: **Does adding the skill help or hurt each model?** (Baseline vs. skill comparison on the SmallChat codebase.)

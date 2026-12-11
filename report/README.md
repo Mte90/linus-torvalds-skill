@@ -8,6 +8,16 @@ Everything in this folder is **generated** — never edit the files directly; ed
 2. **[cross_matrix.md](cross_matrix.md)** — answers *"which model+skill combination detects bugs best?"* Every reviewer model × every skill variant, scored against 43 ground-truth bugs. Contains model and skill rankings, severity and category breakdowns, and bug-discovery counts. Its last section is the Synthetic Patch Exam, a smaller check on four short Python patches.
 3. **[blind_comparison.md](blind_comparison.md)** — models vs Linus Torvalds' actual reviews on the same 11 patches (with and without the skill).
 
+## How the three reports fit together
+
+Each report answers a different question, so they can crown different winners without contradicting each other.
+
+1. **[comparison.md](comparison.md)** asks: does the skill help the model it was written for? It compares each model's baseline review with its with-skill review and counts critical bugs. On this measure the skill helps: with-skill reviews find criticals the baseline misses more often than the other way around (see its Executive Summary).
+2. **[cross_matrix.md](cross_matrix.md)** asks: which model+skill pairing detects best? Its Detection Score weighs bugs found against findings that were not bugs, so volume loses to cleanliness. On this measure borrowed skills beat native ones for most models, and the pairing with the most bugs is not the pairing with the best score.
+3. **[blind_comparison.md](blind_comparison.md)** asks: do models reproduce what Torvalds actually said on his own patches? Every finding that is not one of his counts against the model. On this measure all models are far from him, and the skill hurts: it multiplies findings, and extra findings cannot match a fixed target.
+
+The skill makes reviews more assertive and structured. That behaviour gains criticals on a full-codebase review, costs precision where noise is punished, and is the wrong move when the target is one reviewer's exact words. Pick the report whose question is yours; the numbers are not comparable across reports.
+
 ## File reference
 
 | File | What it is | Generator |
