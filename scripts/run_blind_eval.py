@@ -37,7 +37,6 @@ MODELS: dict[str, Path] = {
     model: _skill_path(model)
     for model in (
         "gpt-oss-120b",
-        "glm5.2",
         "glm5.3",
         "deepseek-v4.1-flash",
         "mistral-small-4-119b",
