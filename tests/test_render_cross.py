@@ -11,17 +11,17 @@ SRC = Path(__file__).parent.parent
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from scripts.render_cross import (
+from scripts.run_eval import _stamp_judge_model
+from torvalds_skill.io_utils import load_jsonl  # noqa: E402
+from torvalds_skill.report.cross_data import (
     collect_cross_only_discoveries,
     collect_unmatched_findings,
     compute_cell_metrics,
     compute_marginal_means,
     group_results_by_pairing,
-    load_jsonl,
     rank_by_verdict,
-    render_markdown,
 )
-from scripts.run_eval import _stamp_judge_model
+from torvalds_skill.report.cross_render import render_markdown
 
 
 class TestLoadJsonl:
@@ -1478,7 +1478,7 @@ class TestNewBugCandidates:
 
     def test_new_bug_candidates_are_deduplicated(self, tmp_path):
         """No file:line should appear twice in the New Bug Candidates table."""
-        from scripts.render_cross import collect_unmatched_findings
+        from torvalds_skill.report.cross_data import collect_unmatched_findings
 
         # Create synthetic unmatched findings with duplicates
         all_results = [

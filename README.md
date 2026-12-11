@@ -21,7 +21,7 @@ The six skill variants are **intentionally kept separate** — not unified. Same
 | Variant | Model | Skill words | Style | Trade-off |
 |---|---|---|---|---|
 | `linus-torvalds-skill/gpt-oss/skill.md` | gpt-oss-120b | 4,525 | Balanced, comprehensive | Recommended default |
-| `linus-torvalds-skill/glm5.2/skill.md` | glm5.2 | 9,145 | Most detailed, reasoning-heavy | Best for complex architecture reviews |
+| `linus-torvalds-skill/glm5.3/skill.md` | glm5.3 | 8,394 | Detailed, reasoning-heavy | Slower generation (reasoning model) |
 | `linus-torvalds-skill/glm5.3/skill.md` | glm5.3 | 8,394 | Detailed, reasoning-heavy | Slower generation (reasoning model) |
 | `linus-torvalds-skill/deepseek-v4.1-flash/skill.md` | deepseek-v4.1-flash | 8,976 | Detailed | Fast reasoning variant |
 | `linus-torvalds-skill/mistral/skill.md` | mistral-small-4-119b | 4,395 | Concise, YAML-formatted | Fast, small-context models |
@@ -67,7 +67,7 @@ cp .env.example .env
 
 ## Pre-built Data
 
-The `data/` directory (mbox, extracted moves, patterns, calibration data) is not committed — it's large and regenerable. **It is published as a release asset** on the repository's Releases page and updated (manually) when the pipeline produces new artifacts.
+Most of the `data/` directory (mbox, extracted moves, patterns, calibration data) is local-only and not committed — it's large and regenerable. **Specific eval evidence files listed in `.gitignore` negations are committed**: `eval_diffs.jsonl`, `eval_results.jsonl`, `eval_results_cross.jsonl`, `benchmark.jsonl`, `skip_list.json`, and `data/synthetic_review/`. **It is published as a release asset** on the repository's Releases page and updated (manually) when the pipeline produces new artifacts.
 
 Download and extract it into the project root instead of running the full pipeline:
 

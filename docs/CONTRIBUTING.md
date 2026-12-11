@@ -15,7 +15,7 @@ All `.md` artifacts in this repository are produced by scripts. **Do not edit th
 
 ### Generated Artifacts and Their Generators
 
-Skill and soul variants live in per-model subfolders (see `src/torvalds_skill/skill_paths.py` for the canonical model → folder mapping). Current variants: `gpt-oss`, `glm5.2`, `glm5.3`, `deepseek-v4.1-flash`, `mistral`, `qwen`.
+Skill and soul variants live in per-model subfolders (see `src/torvalds_skill/skill_paths.py` for the canonical model → folder mapping). Current variants: `gpt-oss`, `glm5.3`, `deepseek-v4.1-flash`, `mistral`, `qwen`.
 
 | Artifact | Generator | Regeneration command |
 |----------|-----------|---------------------|
@@ -23,10 +23,10 @@ Skill and soul variants live in per-model subfolders (see `src/torvalds_skill/sk
 | `soul/<variant>/soul.md` | `src/torvalds_skill/soul.py` | `python -m torvalds_skill soul --model <model> --out soul/<variant>/soul.md` |
 | `report/review-*.md` | `src/torvalds_skill/report/run_review.py` | `python3 src/torvalds_skill/report/run_review.py` |
 | `report/comparison.md` | `src/torvalds_skill/report/build_comparison.py` | `python3 src/torvalds_skill/report/build_comparison.py` |
-| `report/cross_matrix.md` | `scripts/render_cross.py` | `PYTHONPATH=src python3 scripts/render_cross.py --codebase` (also renders the Synthetic Patch Exam section from `data/synthetic_review/results.jsonl`; needs the eval scan first) |
+| `report/cross_matrix.md` | `src/torvalds_skill/report/cross_render.py` (via the `scripts/render_cross.py` wrapper) | `PYTHONPATH=src python3 scripts/render_cross.py --codebase` (also renders the Synthetic Patch Exam section from `data/synthetic_review/results.jsonl`; needs the eval scan first) |
 | `data/synthetic_review/results.jsonl` | `src/torvalds_skill/report/synthetic_review.py` | `python3 src/torvalds_skill/report/synthetic_review.py` |
 | `data/patterns.json` | `src/torvalds_skill/cluster.py` | `python -m torvalds_skill cluster` |
-| `data/calibration.json` | `scripts/calibrate_interviews.py` | `python -m torvalds_skill calibrate-interviews` |
+| `data/calibration.json` | `scripts/calibrate.py` | `python -m torvalds_skill calibrate` |
 
 Example — regenerate the glm5.3 pair:
 
@@ -44,6 +44,13 @@ When a generated file needs to change:
 4. Verify the output.
 
 Manual edits are overwritten on the next run and break replicability.
+
+## Setup
+
+Before running anything, install the package in editable mode:
+```bash
+pip install -e .
+```
 
 ## Source Files (Hand-Editable)
 

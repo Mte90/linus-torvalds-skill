@@ -14,8 +14,6 @@ Usage:
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-
 from torvalds_skill.profiles import get_profile, get_profile_table
 
 
@@ -55,7 +53,6 @@ def skill_table() -> str:
     for s in stats:
         notes = {
             "gpt-oss-120b": "Balanced, recommended default",
-            "glm5.2": "Reasoning model, most thorough",
             "glm5.3": "Reasoning model, large context",
             "deepseek-v4.1-flash": "Fast, flash variant",
             "mistral-small-4-119b": "Fastest, YAML formatted",

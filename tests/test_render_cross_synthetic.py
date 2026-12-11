@@ -7,7 +7,10 @@ from pathlib import Path
 
 import pytest
 
-from scripts import render_cross
+from torvalds_skill.report.cross_main import MODELS
+from torvalds_skill.report.cross_main import main as cross_main_main
+from torvalds_skill.report.cross_render import render_markdown
+from torvalds_skill.report.synthetic_render import NOTICE
 
 MINIMAL_CELL = {"ds": 0.5, "total_results": 1, "hits": [], "matches_a_bug": 0}
 SCAN_FIRST = (
@@ -18,7 +21,7 @@ SCAN_FIRST = (
 
 def render(tmp_path: Path, **options: object) -> str:
     out = tmp_path / "cross_matrix.md"
-    render_cross.render_markdown({("m1", "s1"): MINIMAL_CELL}, ["m1"], [], out, **options)
+    render_markdown({("m1", "s1"): MINIMAL_CELL}, ["m1"], [], out, **options)
     return out.read_text(encoding="utf-8")
 
 
@@ -34,7 +37,7 @@ def test_section_ends_immediately_before_limitations(tmp_path: Path) -> None:
 def test_notice_replaces_a_missing_section(tmp_path: Path) -> None:
     content = render(tmp_path)
 
-    assert render_cross.NOTICE in content
+    assert NOTICE in content
     assert content.index("## Synthetic Patch Exam") < content.index("## Limitations")
 
 
@@ -60,7 +63,7 @@ def test_scan_first_guard(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, resul
     )
 
     with pytest.raises(SystemExit) as exc:
-        render_cross.main()
+        cross_main_main()
 
     assert exc.value.code == 1
     assert capsys.readouterr().err == SCAN_FIRST.format(path=missing)
@@ -71,32 +74,51 @@ def test_main_hands_the_synthetic_results_path_to_the_section(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     seen: list[tuple[Path, list[str]]] = []
-    monkeypatch.setattr(
-        render_cross,
-        "render_synthetic_section",
-        lambda path, order: seen.append((path, order)) or ["## Synthetic Patch Exam", "marker"],
-    )
-    out = tmp_path / "cross_matrix.md"
-    monkeypatch.setattr(
-        sys,
-        "argv",
-        [
-            "render_cross.py",
-            "--results",
-            str(tmp_path / "none.jsonl"),
-            "--cross-results",
-            str(tmp_path / "none.jsonl"),
-            "--diffs",
-            str(tmp_path / "none.jsonl"),
-            "--synthetic-results",
-            str(tmp_path / "synthetic.jsonl"),
-            "--out",
-            str(out),
-        ],
-    )
 
-    render_cross.main()
+    def mock_render(path, order):
+        seen.append((path, order))
+        return ["## Synthetic Patch Exam", "marker"]
 
-    assert seen == [(tmp_path / "synthetic.jsonl", render_cross.MODELS)]
-    content = out.read_text(encoding="utf-8")
+    # Create minimal valid results files with proper structure
+    create = tmp_path / "none.jsonl"
+    create.write_text("""{"model": "m1", "skill": "m1", "diff_id": "D1", "findings": [], "scores": {}}
+{"model": "m2", "skill": "m2", "diff_id": "D2", "findings": [], "scores": {}}
+""")
+
+    diffs = tmp_path / "diffs.jsonl"
+    diffs.write_text("""{"id": "D1", "file": "test.c", "bugs": [], "expected": "no-findings"}
+{"id": "D2", "file": "test.c", "bugs": [], "expected": "no-findings"}
+""")
+
+    # Mock sys.argv
+    old_argv = sys.argv
+    sys.argv = [
+        "render_cross.py",
+        "--results",
+        str(create),
+        "--cross-results",
+        str(create),
+        "--diffs",
+        str(diffs),
+        "--synthetic-results",
+        str(tmp_path / "synthetic.jsonl"),
+        "--out",
+        str(tmp_path / "cross_matrix.md"),
+    ]
+
+    try:
+        # Patch the render_synthetic_section call inside main
+        from torvalds_skill.report import cross_main
+
+        original_render = cross_main.render_synthetic_section
+        cross_main.render_synthetic_section = mock_render
+        try:
+            cross_main.main()
+        finally:
+            cross_main.render_synthetic_section = original_render
+    finally:
+        sys.argv = old_argv
+
+    assert seen == [(tmp_path / "synthetic.jsonl", MODELS)]
+    content = (tmp_path / "cross_matrix.md").read_text(encoding="utf-8")
     assert content.index("marker") < content.index("## Limitations")

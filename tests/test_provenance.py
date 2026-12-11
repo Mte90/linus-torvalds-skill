@@ -16,16 +16,13 @@ for extra in (ROOT,):
     if str(extra) not in sys.path:
         sys.path.insert(0, str(extra))
 
-from scripts.render_cross import (
-    collect_unmatched_findings,
-    compute_cell_metrics,
-    load_jsonl,
-    render_markdown,
-)
+from torvalds_skill.io_utils import load_jsonl
 from torvalds_skill.matching import dedupe_records
 from torvalds_skill.provenance import banner, limitation
 from torvalds_skill.report.build_comparison import match_findings_across_models
 from torvalds_skill.report.comparison_render import generate_markdown
+from torvalds_skill.report.cross_data import collect_unmatched_findings, compute_cell_metrics
+from torvalds_skill.report.cross_render import render_bug_discovery, render_markdown
 
 
 class TestProvenanceModule:
@@ -233,14 +230,14 @@ class TestTriggerCoverageNote:
             report_dir=Path("."),
             metrics={
                 "gpt-oss-120b": {"total_findings": 8, "findings": [], "critical": 0},
-                "glm5.2": {"total_findings": 2, "findings": [], "critical": 0},
+                "mistral-small-4-119b": {"total_findings": 2, "findings": [], "critical": 0},
             },
             matched_groups=[],
             severity_disagreements=[],
             trigger_coverage=coverage,
             skill_vs_baseline=[],
             missing_files=[],
-            model_names=["gpt-oss-120b", "glm5.2"],
+            model_names=["gpt-oss-120b", "mistral-small-4-119b"],
         )
 
     def test_unmatched_findings_are_explained_and_counted(self):
@@ -322,7 +319,7 @@ class TestRenderWithRealisticData:
         """The `unmatched` parameter must survive the pairing-table loop."""
         import inspect
 
-        src = inspect.getsource(render_markdown)
+        src = inspect.getsource(render_bug_discovery)
         assert "for model, skill, tp, dup, unmatched in pair_tp" not in src
         assert "for model, skill, tp, dup, cell_unmatched in pair_tp" in src
 

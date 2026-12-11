@@ -140,6 +140,27 @@ Correct trigger block:
 ```
 """
 
+FINDING_TYPE_QUOTAS = """\n## FINDING TYPE QUOTAS (BINDING CONSTRAINTS)
+The corpus contains 38,293 total review moves. When choosing examples and triggers, \
+respect the finding-type split derived from existing categories:
+
+- **Contract-facing** (api-stability, abstraction, complexity): 7,175 moves (18.7%)
+  These concern public surface area — API contracts, abstraction boundaries, \
+  and complexity that affects external consumers.
+
+- **Local-defect** (correctness, memory-safety, security, error-handling, concurrency): \
+  13,922 moves (36.4%)\n  These concern internal bugs — correctness violations, memory errors, security \
+  flaws, error handling gaps, and concurrency races.
+
+- **Context** (process, performance, style, testing, documentation, other): 17,196 \
+  moves (44.7%)\n  These provide context but are not findings themselves.
+
+These quotas are NOT suggestions — they are binding constraints. The distiller \
+must respect this mix when choosing examples: contract-facing findings should \
+appear ~19% of the time, local-defect ~36%, and context ~45%. No invented \
+tier percentages — these are corpus-derived proportions.
+"""
+
 SEVERITY_QUOTAS = """\n## PER-CATEGORY SEVERITY QUOTAS (BINDING CONSTRAINTS)
 The following severity distributions are BINDING quotas derived from corpus statistics.
 Each category MUST follow these proportions when assigning severities:
@@ -161,7 +182,45 @@ Each category MUST follow these proportions when assigning severities:
 These quotas are NOT suggestions — they are binding constraints. If a category's
 severity distribution deviates significantly from these ranges, the skill is
 incorrectly calibrated.
+
+## APPROVE/SILENCE QUOTAS (BINDING CONSTRAINTS)
+The corpus is not only findings: 2,685 of the ~38,000 moves are explicit approvals (7%)
+and 7,723 are discussion (20%). The skill MUST capture that side of the method:
+- The "When to Approve or Stay Silent" section carries 3-6 concrete scenarios, each
+  quoting Torvalds' real ack lines verbatim from the provided moves.
+- Approve/silence scenarios count toward the 36-60 total trigger requirement like any
+  other trigger, but they carry no percentage quota of their own: the review triggers
+  keep the severity quotas above, and approval stays a small, explicit section.
 """
+
+# ============================================================================
+# FINDING TYPE PROXY MAPPING (no new data fields)
+# ============================================================================
+
+# Mapping from finding types to corpus categories.
+# Since no data field distinguishes contract-facing from local-defect findings,
+# we derive a proxy from existing categories:
+#   - Contract-facing: api-stability, abstraction, complexity (public surface area)
+#   - Local-defect: correctness, memory-safety, security, error-handling, concurrency (internal bugs)
+#   - Context (not findings): process, performance, style, testing, documentation, other
+#
+# Corpus mix from data/moves.jsonl (38,293 total moves):
+#   Contract-facing: api-stability (2115) + abstraction (3125) + complexity (4306) = 9546
+#   Local-defect: correctness (10459) + memory-safety (453) + security (119) +
+#                 error-handling (847) + concurrency (2044) = 13922
+#   Context: process (6936) + performance (4306) + style (2565) + testing (1628) +
+#            documentation (1269) + other (492) = 17196
+#
+# Note: The numbers in the prompt below reflect the audit-derived counts.
+FINDING_TYPE_PROXY = {
+    "contract-facing": ["api-stability", "abstraction", "complexity"],
+    "local-defect": ["correctness", "memory-safety", "security", "error-handling", "concurrency"],
+}
+# Corpus mix for reference:
+#   Contract-facing: 9546 moves (24.9%)
+#   Local-defect: 13922 moves (36.4%)
+#   Context: 17196 moves (44.7%)
+
 
 NON_FIRE_LIST = """\n## NEVER-BLOCK ON BUILD TRIVIA (NON-FIRE LIST)
 The skill must NEVER report the following as blocking review findings. These are
@@ -436,6 +495,7 @@ SKILL QUALITIES
 6. Grounded in real examples. Use the provided quotes — they show the voice and tone that IS part of the method. Preserve them verbatim.
 7. Honest about what the data shows. Use the actual counts. Don't invent statistics.
 8. Comprehensive. The skill should be a thorough reference, not a summary. Aim for 4000-7000 words total. Cover each theme in depth with multiple examples.
+9. Tiered reporting — lead with the one blocker (correctness, memory-safety, security, contract, design, or unnecessary complexity), put everything else in a clearly separated non-blocking section, or open with explicit approval if nothing blocks the merge.
 
 ═══════════════════════════════════════════════════════════════════════
 YOUR TASK
@@ -473,7 +533,10 @@ or general-guideline. Every trigger MUST be one of these four types — no soft 
 complexity > style. Make this explicit in the Precedence and Priorities section.
 6. DEFINE key terms concretely: bug, hack, workaround, patch, non-negotiable. No \\
 vague language — each definition must be verifiable.
-7. SYNTHESIZE the themes into the skill structure below.
+7. PREMISE-QUESTIONING: Every review starts with three questions: Why is this change needed? \\
+What does it cost users or maintainers? Where is the logic that justifies the diff? \\
+If the patch cannot answer them, that is the finding — flag the premise, not the code.
+8. SYNTHESIZE the themes into the skill structure below.
 
 The output MUST start with YAML frontmatter enclosed in --- fences, then the markdown body.
 
@@ -493,6 +556,9 @@ the definition, then a real Torvalds quote showing how he uses it.
     - "Recoverable error": A condition that can be handled gracefully without crashing.
     - "API contract": The documented or implied behavior that external code depends on.
     - "Format-string vulnerability": A condition where snprintf size calculation or format arguments can overflow the destination buffer.
+
+## When to Approve or Stay Silent
+[Every skill MUST include a section with 3-6 concrete scenarios where silence or an explicit approval is the right outcome. For example: pure refactor with no behavioral change, zero-risk cleanup, documentation fix with no behavioral delta. Each scenario MUST quote Torvalds' real ack lines verbatim from the provided moves. These scenarios count toward the 36-60 total trigger requirement.]
 
 {CROSS_FILE_SPEC.strip()}
 
@@ -536,6 +602,8 @@ DO NOT use markdown tables. Example of correct format:
   - Pattern: Highest reject rate — API breaks are non-negotiable
 ```
 
+{FINDING_TYPE_QUOTAS.strip()}
+
 {SEVERITY_QUOTAS.strip()}
 
 {NON_FIRE_LIST.strip()}
@@ -570,8 +638,12 @@ reviewer must still apply general code-review judgment beyond the listed trigger
 is explicitly NOT an exhaustive catalog of every possible bug — it captures recurring
 themes from the corpus. When reviewing code, ask: "What else could be wrong here?"
 beyond the specific triggers listed. The triggers highlight common patterns; they do
-NOT authorize ignoring bug classes that aren't listed. A reviewer using this skill
-should find as many bugs as they would without it, not fewer.
+NOT authorize ignoring bug classes that aren't listed. Scan the entire change — never stop looking. But report in two tiers: lead with the one issue that
+blocks the merge (a correctness, memory-safety, security, contract or design problem —
+unnecessary complexity and misplaced logic are blockers too). Everything else goes in a
+clearly separated non-blocking section, so a reader knows exactly where to stop. If nothing
+blocks the merge, open with the explicit approval and why; the non-blocking list follows
+only if something is worth saying.
 ]
 
 ## Quick Reference Checklist
@@ -663,10 +735,15 @@ A valid trigger answers: "When the reviewer sees THIS specific pattern, they fla
 
 QUALITY OVER FILLER: Include every distinct, specific trigger the theme warrants — do not omit real triggers, and do not pad with filler. If a theme has only 1-2 genuine triggers, merge it with an adjacent theme. Filler triggers (templated patterns that carry no diagnostic information) dilute the skill and cause false positives.
 
-NON-EXHAUSTIVE CATALOG: The triggers you list are a STARTING SET, NOT A CEILING. This
-is explicitly NOT an exhaustive catalog of every possible bug — it captures recurring
-themes from the corpus. When reviewing code, ask: "What else could be wrong here?"
-beyond the specific triggers listed.
+NON-EXHAUSTIVE CATALOG: The triggers you list are a STARTING SET, NOT A CEILING. Scan the
+entire change — never stop looking. But report in two tiers: lead with the one issue that
+blocks the merge (a correctness, memory-safety, security, contract or design problem —
+unnecessary complexity and misplaced logic are blockers too). Everything else goes in a
+clearly separated non-blocking section, so a reader knows exactly where to stop. If nothing
+blocks the merge, open with the explicit approval and why; the non-blocking list follows
+only if something is worth saying.
+
+Keep output between 4000-7000 words total. Complete ALL sections.
 """
 
 

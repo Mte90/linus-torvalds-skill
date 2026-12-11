@@ -191,7 +191,7 @@ def test_reasoning_only_response_raises(monkeypatch):
 
     monkeypatch.setattr(llm_review.urllib.request, "urlopen", fake_urlopen)
     with pytest.raises(RuntimeError, match="reasoning_only_response"):
-        llm_review.call_llm("glm5.2", "review this", timeout=60)
+        llm_review.call_llm("mistral-small-4-119b", "review this", timeout=60)
 
 
 def test_thinking_enabled_by_default_in_payload(monkeypatch):
@@ -204,7 +204,7 @@ def test_thinking_enabled_by_default_in_payload(monkeypatch):
         return _FakeResponse(_sse_body("Valid review output"))
 
     monkeypatch.setattr(llm_review.urllib.request, "urlopen", fake_urlopen)
-    llm_review.call_llm("glm5.2", "review this", timeout=60)
+    llm_review.call_llm("glm5.3", "review this", timeout=60)
 
     payload = seen_payloads[0]
     assert payload["enable_thinking"] is True

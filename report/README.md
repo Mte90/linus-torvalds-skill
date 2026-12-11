@@ -18,12 +18,35 @@ Each report answers a different question, so they can crown different winners wi
 
 The skill makes reviews more assertive and structured. That behaviour gains criticals on a full-codebase review, costs precision where noise is punished, and is the wrong move when the target is one reviewer's exact words. Pick the report whose question is yours; the numbers are not comparable across reports.
 
+## Current headline results
+
+**Best reviewer model: mistral-small-4-119b.** It found the most real bugs (13 of 43 across its skills) and has the best average Detection Score (0.18). It is also the noisiest reviewer: its wins come with the most findings that were not bugs. ([cross_matrix.md, Marginal Analysis](cross_matrix.md#marginal-analysis))
+
+Reviewer ranking by average Detection Score ([cross_matrix.md, Marginal Analysis](cross_matrix.md#marginal-analysis)):
+
+1. mistral-small-4-119b — 0.18, the volume leader
+2. glm5.3 — 0.16, the strongest all-rounder
+3. deepseek-v4.1-flash — 0.14
+4. gpt-oss-120b — 0.10
+5. qwen3.8-27b — 0.04
+6. glm5.2 — 0.04
+
+**Best skill: glm5.3's.** Best average Detection Score across reviewers (0.16). The mistral skill finds the most bugs outright (11 of 43) but pays for them in noise; the gpt-oss and deepseek skills were the safest in the synthetic exam. ([cross_matrix.md, Skill Rankings](cross_matrix.md#skill-rankings-by-column-mean-detection-score))
+
+**Best single pairing.** Most bugs found: mistral reviewing with the glm5.3 skill (7 of 43). Cleanest score: mistral reviewing with the qwen skill (DS 0.24). ([cross_matrix.md, Verdict](cross_matrix.md#verdict))
+
+**Does the skill help?** It depends on the question:
+- On SmallChat criticals, yes: with-skill reviews found 13 criticals the baseline missed, against 8 the other way ([comparison.md, Executive Summary](comparison.md#executive-summary)).
+- On clean detection, mostly by borrowing: a borrowed skill beat the model's own for 4 of 6 models ([cross_matrix.md, Verdict](cross_matrix.md#verdict)).
+- On sounding like Torvalds, no: every model stays far from his reviews, and the skill multiplies findings that cannot match his fixed set ([blind_comparison.md, Summary Metrics](blind_comparison.md#summary-metrics)).
+- On the four synthetic cases, the skill clearly helped only qwen3.8-27b and slightly hurt gpt-oss-120b and mistral with several skills; no model raised a false positive anywhere ([cross_matrix.md, Synthetic Patch Exam](cross_matrix.md#synthetic-patch-exam)).
+
 ## File reference
 
 | File | What it is | Generator |
 |---|---|---|
 | `comparison.md` | Baseline vs with-skill comparison report | `src/torvalds_skill/report/build_comparison.py` |
-| `cross_matrix.md` | Cross-model evaluation matrix (6 models × 7 arms) plus the Synthetic Patch Exam section | `scripts/render_cross.py --codebase` |
+| `cross_matrix.md` | Cross-model evaluation matrix (5 models × 6 arms) plus the Synthetic Patch Exam section | `src/torvalds_skill/report/cross_render.py` via `scripts/render_cross.py --codebase` |
 | `data/synthetic_review/` | Synthetic patch exam: the exercises and answer key, the reference answers with hand grades, and `results.jsonl` | `src/torvalds_skill/report/synthetic_review.py` (results only; the rest is evidence) |
 | `review-<model>.md` | With-skill code review of SmallChat, one per model | `src/torvalds_skill/report/run_review.py` |
 | `baseline/review-baseline-<model>.md` | Same reviews without the skill (baseline arm) | `src/torvalds_skill/report/run_review.py` |

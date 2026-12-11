@@ -124,22 +124,22 @@ class TestModelConfig:
 class TestTimeoutConfig:
     """Tests for timeout configuration (profile-based)."""
 
-    def test_glm52_has_longer_timeout(self):
-        """glm5.2 should have 2400s review_timeout from profile (40 min)."""
+    def test_glm53_has_longer_timeout(self):
+        """glm5.3 should have 2400s review_timeout from profile (40 min)."""
         from torvalds_skill.profiles import get_profile
 
-        profile = get_profile("glm5.2")
+        profile = get_profile("glm5.3")
         assert profile.review_timeout == 2400
 
     def test_default_timeout_exists(self):
         """DEFAULT_TIMEOUT should be 900s (15 min)."""
         assert run_review.DEFAULT_TIMEOUT == 900
 
-    def test_timeout_get_for_glm52(self):
-        """Profile for glm5.2 should have review_timeout=2400."""
+    def test_timeout_get_for_glm53(self):
+        """Profile for glm5.3 should have review_timeout=2400."""
         from torvalds_skill.profiles import get_profile
 
-        profile = get_profile("glm5.2")
+        profile = get_profile("glm5.3")
         assert profile.review_timeout == 2400
 
     def test_timeout_get_for_unknown_model_returns_default(self):
@@ -157,8 +157,8 @@ class TestProfileIntegration:
         """Profile timeout should be used instead of TIMEOUTS dict."""
         from torvalds_skill.profiles import get_profile
 
-        # GLM5.2 should have longer timeout from profile
-        profile = get_profile("glm5.2")
+        # GLM5.3 should have longer timeout from profile
+        profile = get_profile("glm5.3")
         assert profile.review_timeout > 900  # longer than default
 
     def test_auto_chunking_replaces_chunked_models_env(self):

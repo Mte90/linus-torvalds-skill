@@ -25,7 +25,6 @@ Word counts are live values from the current files (recompute with `wc -w`):
 | Model | Variant folder | Skill words | Soul words |
 |---|---|---|---|
 | gpt-oss-120b | `gpt-oss` | 4,525 | 2,980 |
-| glm5.2 | `glm5.2` | 9,145 | 7,155 |
 | glm5.3 | `glm5.3` | 8,394 | 6,373 |
 | deepseek-v4.1-flash | `deepseek-v4.1-flash` | 8,976 | 9,364 |
 | mistral-small-4-119b | `mistral` | 4,395 | 3,476 |
@@ -34,7 +33,6 @@ Word counts are live values from the current files (recompute with `wc -w`):
 **Tradeoffs:**
 
 - **gpt-oss-120b** (balanced, recommended default): best balance between thoroughness and speed. The skill captures all 13 review categories with clear triggers and the soul replicates Torvalds' tone without excessive aggression.
-- **glm5.2** (most detailed, reasoning model): the most comprehensive skill, with deeper explanations per trigger and more nuanced escalation rules. Best for complex architecture reviews where reasoning matters more than speed.
 - **mistral-small-4-119b** (concise, fast): compact skill files, YAML frontmatter for easier parsing. Ideal for quick checks or fast feedback cycles. Uses `reasoning_effort="low"` during LLM calls to keep reasoning bounded.
 - **qwen3.8-27b** (balanced, practical): well-structured skill files with clear triggers and practical examples.
 - **glm5.3** and **deepseek-v4.1-flash** (added 2026-11-24): recently integrated variants. Divergence analysis against the original four is pending — see [divergence.md](divergence.md) for the established comparison methodology.

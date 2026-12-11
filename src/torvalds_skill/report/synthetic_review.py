@@ -8,7 +8,7 @@ one per cell, and are reused on later runs unless the prompt changed or the cell
 
 Usage:
     python3 src/torvalds_skill/report/synthetic_review.py
-    python3 src/torvalds_skill/report/synthetic_review.py --models glm5.2 --skills none,glm5.3
+    python3 src/torvalds_skill/report/synthetic_review.py --models glm5.3 --skills none,deepseek-v4.1-flash
     python3 src/torvalds_skill/report/synthetic_review.py --check-judge
     python3 src/torvalds_skill/report/synthetic_review.py --backend codex --models m1,m2 --out PATH
 
@@ -33,20 +33,16 @@ from difflib import unified_diff
 from pathlib import Path
 from typing import Any
 
-_SRC = Path(__file__).resolve().parents[2]
-if str(_SRC) not in sys.path:
-    sys.path.insert(0, str(_SRC))
-
 from torvalds_skill import config as project_config  # noqa: E402
 from torvalds_skill import skill_paths  # noqa: E402
 from torvalds_skill.profiles import get_profile  # noqa: E402
 from torvalds_skill.report import llm_review  # noqa: E402
 
-_ROOT = _SRC.parent
+_ROOT = Path(__file__).resolve().parents[3]
 DATA_DIR = _ROOT / "data" / "synthetic_review"
 RESULTS_PATH = DATA_DIR / "results.jsonl"
 REFERENCE_DIR = DATA_DIR / "reference"
-JUDGE_MODEL = "glm5.2"
+JUDGE_MODEL = "glm5.3"
 NO_SKILL = "none"
 DEFECTIVE_GRADES = ("full", "partial", "miss")
 CONTROL_GRADES = ("clean", "false_positive")

@@ -6,26 +6,26 @@ cd "$(dirname "$0")/.."
 LOG="/tmp/eval_permodel_$(date +%s).log"
 export PYTHONUNBUFFERED=1
 
-MODELS="gpt-oss-120b mistral-small-4-119b glm5.2 glm5.3 deepseek-v4.1-flash qwen3.8-27b"
+MODELS="gpt-oss-120b mistral-small-4-119b glm5.3 deepseek-v4.1-flash qwen3.8-27b"
 
 echo "=== Per-model chain started $(date) ===" | tee "$LOG"
 
 for M in $MODELS; do
     echo "" | tee -a "$LOG"
     echo "=== Model: $M — diagonal (skill) ===" | tee -a "$LOG"
-    python3 -B scripts/run_eval.py --models "$M" --repetitions 1 --codebase --judge-model glm5.2 2>&1 | tee -a "$LOG"
+    python3 -B scripts/run_eval.py --models "$M" --repetitions 1 --codebase --judge-model glm5.3 2>&1 | tee -a "$LOG"
 
     echo "=== Model: $M — baseline ===" | tee -a "$LOG"
-    python3 -B scripts/run_eval.py --models "$M" --baseline --repetitions 1 --codebase --judge-model glm5.2 2>&1 | tee -a "$LOG"
+    python3 -B scripts/run_eval.py --models "$M" --baseline --repetitions 1 --codebase --judge-model glm5.3 2>&1 | tee -a "$LOG"
 
     echo "=== Model: $M — cross (all skills) ===" | tee -a "$LOG"
-    python3 -B scripts/run_eval.py --cross --models "$M" --repetitions 1 --codebase --judge-model glm5.2 2>&1 | tee -a "$LOG"
+    python3 -B scripts/run_eval.py --cross --models "$M" --repetitions 1 --codebase --judge-model glm5.3 2>&1 | tee -a "$LOG"
 done
 
 echo "" | tee -a "$LOG"
 echo "=== Stage 3: stamp judge model ===" | tee -a "$LOG"
-python3 -B scripts/run_eval.py --stamp-judge-model glm5.2 2>&1 | tee -a "$LOG"
-python3 -B scripts/run_eval.py --stamp-judge-model glm5.2 --cross 2>&1 | tee -a "$LOG"
+python3 -B scripts/run_eval.py --stamp-judge-model glm5.3 2>&1 | tee -a "$LOG"
+python3 -B scripts/run_eval.py --stamp-judge-model glm5.3 --cross 2>&1 | tee -a "$LOG"
 
 # Guard: verify record count before publishing (codebase mode: 6 models x 7 skills = 42)
 TOTAL=$(wc -l < data/eval_results_codebase.jsonl 2>/dev/null || echo 0)

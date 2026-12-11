@@ -147,7 +147,9 @@ def test_grid_covers_every_model_with_no_skill_and_every_skill() -> None:
     full = sr.select_grid([], [])
     assert len(full) == len(models) * (len(models) + 1)
     assert sr.select_grid([], ["none"]) == [(model, "none") for model in models]
-    assert sr.select_grid(["glm5.2"], ["glm5.3"]) == [("glm5.2", "glm5.3")]
+    assert sr.select_grid(["mistral-small-4-119b"], ["deepseek-v4.1-flash"]) == [
+        ("mistral-small-4-119b", "deepseek-v4.1-flash")
+    ]
 
 
 def test_plan_cell(exam: dict[str, Any]) -> None:
@@ -170,8 +172,10 @@ def test_plan_cell(exam: dict[str, Any]) -> None:
     assert sr.plan_cell(
         stored(verdict={"model": judge, "grade": "clean"}), "abc", "R17", exam, judge
     ) == (False, True)
+    # When the stored verdict is from a different judge, re-grade
+    other_judge = "mistral-small-4-119b"  # Use mistral as "other"
     assert sr.plan_cell(
-        stored(verdict={"model": "glm5.3", "grade": "full"}), "abc", "R17", exam, judge
+        stored(verdict={"model": other_judge, "grade": "full"}), "abc", "R17", exam, judge
     ) == (False, True)
     assert sr.plan_cell(stored(), "abc", "R17", exam, judge) == (False, False)
 
@@ -189,7 +193,7 @@ def test_run_writes_one_complete_record_per_cell(
     assert len(calls) == 8
     assert {call["cache"] for call in calls} == {"0"}
     judge_calls = calls[1::2]
-    assert {call["model"] for call in judge_calls} == {"glm5.2"}
+    assert {call["model"] for call in judge_calls} == {"glm5.3"}
     assert {call["temperature"] for call in judge_calls} == {0.1}
     assert all(MODEL not in call["prompt"] for call in judge_calls)
     lines = out.read_text(encoding="utf-8").splitlines()
@@ -244,10 +248,13 @@ def test_cells_graded_by_another_judge_are_graded_again(
     assert run_main(monkeypatch, *argv) == 0
     replies.extend([MISS, MISS, MISS, CLEAN])
 
-    assert run_main(monkeypatch, *argv, "--judge-model", "glm5.3") == 0
+    # Run with a different judge (the old default) to trigger re-grading
+    assert run_main(monkeypatch, *argv, "--judge-model", "mistral-small-4-119b") == 0
 
-    assert [call["model"] for call in calls[8:]] == ["glm5.3"] * 4
-    assert {record["judge"]["model"] for record in sr.load_results(out).values()} == {"glm5.3"}
+    assert [call["model"] for call in calls[8:]] == ["mistral-small-4-119b"] * 4
+    assert {record["judge"]["model"] for record in sr.load_results(out).values()} == {
+        "mistral-small-4-119b"
+    }
 
 
 def test_stale_prompt_is_reanswered_and_replaced(
@@ -306,7 +313,7 @@ def test_missing_verdict_is_rejudged_without_a_new_answer(
 
     assert run_main(monkeypatch, *argv) == 0
 
-    assert [call["model"] for call in calls[8:]] == ["glm5.2"]
+    assert [call["model"] for call in calls[8:]] == ["glm5.3"]
     assert sr.load_results(out)[MODEL, "none", "P42"]["judge"]["grade"] == "miss"
 
 
@@ -496,7 +503,7 @@ def test_codex_backend_answers_are_judged_like_api_answers(
     )
     assert run_main(monkeypatch, *argv) == 0
 
-    assert [call["model"] for call in calls] == ["glm5.2"] * 4
+    assert [call["model"] for call in calls] == ["glm5.3"] * 4
     record = sr.load_results(out)[MODEL, "none", "R17"]
     assert record["backend"] == "codex" and record["answer"] == ANSWER
     assert record["codex"] == {

@@ -23,9 +23,6 @@ import re
 import sys
 from pathlib import Path
 
-# Add paths for importing modules
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
 # Import shared REQUIRED_SECTIONS from distill_data (C8: single source of truth)
 from torvalds_skill.distill_data import REQUIRED_SECTIONS
 from torvalds_skill.skill_paths import skill_path
@@ -337,9 +334,6 @@ def check_mode_profile_consistency(path: Path) -> tuple[str, str]:
         - "WARNING": skill is over-engineered (two-stage skill, single profile)
         - "FAIL": skill is under-generated (single skill, two-stage profile)
     """
-    import sys as _sys
-
-    _sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
     from torvalds_skill.profiles import get_profile
 
     content = path.read_text(encoding="utf-8")

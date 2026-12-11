@@ -28,7 +28,7 @@ EXPECTED = {
 def _load(variant):
     model_map = {
         "gpt-oss": "gpt-oss-120b",
-        "glm": "glm5.2",
+        "glm": "glm5.3",
         "mistral": "mistral-small-4-119b",
         "qwen": "qwen3.8-27b",
     }

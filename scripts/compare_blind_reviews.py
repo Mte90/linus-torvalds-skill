@@ -26,7 +26,7 @@ from run_eval import parse_findings_from_review  # noqa: E402
 
 from torvalds_skill.report.llm_review import call_llm  # noqa: E402
 
-JUDGE_MODEL = "glm5.2"
+JUDGE_MODEL = "glm5.3"
 EVAL_FILE = _ROOT / "data" / "blind_eval_results.jsonl"
 FINDINGS_FILE = _ROOT / "data" / "heldout_findings.jsonl"
 RESULTS_FILE = _ROOT / "data" / "blind_comparison_results.jsonl"

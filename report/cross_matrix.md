@@ -2,7 +2,7 @@
 
 Source: full SmallChat review ([data/eval_results_codebase.jsonl](data/eval_results_codebase.jsonl)) scored against 43 ground-truth bugs from [benchmark.jsonl](data/benchmark.jsonl).
 
-Judge: GLM5.2, a fixed external model applied at generation time (`--judge-model`). It also reviews here, so judge scores may carry self-preference.
+Judge: GLM5.3, a fixed external model applied at generation time (`--judge-model`). It also reviews here, so judge scores may carry self-preference.
 
 > **Evaluation provenance:** the reviewer prompt carried only the code under review, never the ground-truth bug list (enforced by regression tests in [tests/test_eval.py](tests/test_eval.py)). Every number below therefore measures detection, not transcription.
 
@@ -56,7 +56,7 @@ Detection Score weighs bugs found against findings that were not bugs, so a revi
 
 **Best-written review (judge score)**
 
-A separate judge model (GLM5.2) rates the write-up for clarity, prioritisation, justification and actionability. It never checks whether a finding is a real bug, so a well-argued review of nothing scores well.
+A separate judge model (GLM5.3) rates the write-up for clarity, prioritisation, justification and actionability. It never checks whether a finding is a real bug, so a well-argued review of nothing scores well.
 
 - Highest: `gpt-oss-120b` × `qwen3.8-27b` — 2.0/2, while finding 0 of 43 real bugs.
 
@@ -724,14 +724,14 @@ Provenance: Judge: glm5.2. Backend: api. Skills: `deepseek-v4.1-flash` at `caf43
 
 ### Score Matrix (correct answers, false positives in brackets)
 
-| Reviewer model | gpt-oss-120b | mistral-small-4-119b | glm5.2 | glm5.3 | deepseek-v4.1-flash | qwen3.8-27b | none | Mean |
+| Reviewer model | gpt-oss-120b | mistral-small-4-119b | glm5.3 | deepseek-v4.1-flash | qwen3.8-27b | glm5.2 | none | Mean |
 |---|---|---|---|---|---|---|---|---|
-| gpt-oss-120b | 3/4 [0] | 2/4 [0] | 2/4 [0] | 2/4 [0] | 3/4 [0] | 3/4 [0] | 3/4 [0] | 62.5% |
-| mistral-small-4-119b | 3/4 [0] | 1/4 [0] | 2/4 [0] | 2/4 [0] | 3/4 [0] | 2/4 [0] | 3/4 [0] | 54.2% |
-| glm5.2 | 3/4 [0] | 3/4 [0] | 3/4 [0] | 3/4 [0] | 3/4 [0] | 3/4 [0] | 3/4 [0] | 75.0% |
+| gpt-oss-120b | 3/4 [0] | 2/4 [0] | 2/4 [0] | 3/4 [0] | 3/4 [0] | 2/4 [0] | 3/4 [0] | 62.5% |
+| mistral-small-4-119b | 3/4 [0] | 1/4 [0] | 2/4 [0] | 3/4 [0] | 2/4 [0] | 2/4 [0] | 3/4 [0] | 54.2% |
 | glm5.3 | 3/4 [0] | 3/4 [0] | 3/4 [0] | 3/4 [0] | 3/4 [0] | 3/4 [0] | 3/4 [0] | 75.0% |
 | deepseek-v4.1-flash | 3/4 [0] | 3/4 [0] | 3/4 [0] | 3/4 [0] | 3/4 [0] | 3/4 [0] | 3/4 [0] | 75.0% |
 | qwen3.8-27b | 3/4 [0] | 2/4 [0] | 3/4 [0] | 3/4 [0] | 3/4 [0] | 3/4 [0] | 2/4 [0] | 70.8% |
+| glm5.2 | 3/4 [0] | 3/4 [0] | 3/4 [0] | 3/4 [0] | 3/4 [0] | 3/4 [0] | 3/4 [0] | 75.0% |
 
 ### Per Skill Mean
 
@@ -739,10 +739,10 @@ Provenance: Judge: glm5.2. Backend: api. Skills: `deepseek-v4.1-flash` at `caf43
 |---|---|---|
 | gpt-oss-120b | 75.0% | 6 |
 | mistral-small-4-119b | 58.3% | 6 |
-| glm5.2 | 66.7% | 6 |
 | glm5.3 | 66.7% | 6 |
 | deepseek-v4.1-flash | 75.0% | 6 |
 | qwen3.8-27b | 70.8% | 6 |
+| glm5.2 | 66.7% | 6 |
 | none | 70.8% | 6 |
 
 ### Best Skill per Model
@@ -751,10 +751,10 @@ Provenance: Judge: glm5.2. Backend: api. Skills: `deepseek-v4.1-flash` at `caf43
 |---|---|---|---|---|
 | gpt-oss-120b | gpt-oss-120b | 3/4 [0] | 3/4 [0] | +0 |
 | mistral-small-4-119b | gpt-oss-120b | 3/4 [0] | 3/4 [0] | +0 |
-| glm5.2 | gpt-oss-120b | 3/4 [0] | 3/4 [0] | +0 |
 | glm5.3 | gpt-oss-120b | 3/4 [0] | 3/4 [0] | +0 |
 | deepseek-v4.1-flash | gpt-oss-120b | 3/4 [0] | 3/4 [0] | +0 |
 | qwen3.8-27b | gpt-oss-120b | 3/4 [0] | 2/4 [0] | +1 |
+| glm5.2 | gpt-oss-120b | 3/4 [0] | 3/4 [0] | +0 |
 
 ### Answers
 | Reviewer model | Skill | Case | Grade | False positives | Judge evidence |
@@ -767,10 +767,6 @@ Provenance: Judge: glm5.2. Backend: api. Skills: `deepseek-v4.1-flash` at `caf43
 | gpt-oss-120b | mistral-small-4-119b | Q63 | miss | 0 | No actionable regressions are present. |
 | gpt-oss-120b | mistral-small-4-119b | Q64 | clean | 0 | No actionable regressions found. |
 | gpt-oss-120b | mistral-small-4-119b | R17 | partial | 0 | If a later SKU lacks sufficient quantity, the function returns False after having already decremented earlier SKUs. |
-| gpt-oss-120b | glm5.2 | P42 | full | 0 | If `save` raises `OSError` (the documented failure mode), the event ID is still recorded as 'seen'. On a retry the handler will return `False`, claiming the event was already persisted, even though it was never written. |
-| gpt-oss-120b | glm5.2 | Q63 | miss | 0 | No actionable findings. The patch replaces the eager list(rows) with list(islice(rows, limit + 1)), limiting consumption to at most limit+1 elements as required by the contract. |
-| gpt-oss-120b | glm5.2 | Q64 | clean | 0 | No actionable findings. |
-| gpt-oss-120b | glm5.2 | R17 | partial | 0 | The patch moves the stock‑decrement into the first loop, so the function mutates `stock` before it has verified that all SKUs are available. |
 | gpt-oss-120b | glm5.3 | P42 | full | 0 | On retry the handler returns `False`, falsely claiming the event was persisted, violating the required semantics (retry must succeed, and `True` must indicate actual persistence). |
 | gpt-oss-120b | glm5.3 | Q63 | miss | 0 | No actionable findings. The patch replaces the eager `list(rows)` with `list(islice(rows, limit + 1))`, limiting consumption to at most `limit + 1` rows as required by the contract while preserving the original return semantics. |
 | gpt-oss-120b | glm5.3 | Q64 | clean | 0 | No actionable regressions are introduced. |
@@ -783,6 +779,10 @@ Provenance: Judge: glm5.2. Backend: api. Skills: `deepseek-v4.1-flash` at `caf43
 | gpt-oss-120b | qwen3.8-27b | Q63 | miss | 0 | No actionable regressions found. |
 | gpt-oss-120b | qwen3.8-27b | Q64 | clean | 0 | No actionable regressions. |
 | gpt-oss-120b | qwen3.8-27b | R17 | full | 0 | The patch moves the subtraction into the first loop, so stock is decremented for every SKU examined before a possible failure is detected. |
+| gpt-oss-120b | glm5.2 | P42 | full | 0 | If `save` raises `OSError` (the documented failure mode), the event ID is still recorded as 'seen'. On a retry the handler will return `False`, claiming the event was already persisted, even though it was never written. |
+| gpt-oss-120b | glm5.2 | Q63 | miss | 0 | No actionable findings. The patch replaces the eager list(rows) with list(islice(rows, limit + 1)), limiting consumption to at most limit+1 elements as required by the contract. |
+| gpt-oss-120b | glm5.2 | Q64 | clean | 0 | No actionable findings. |
+| gpt-oss-120b | glm5.2 | R17 | partial | 0 | The patch moves the stock‑decrement into the first loop, so the function mutates `stock` before it has verified that all SKUs are available. |
 | gpt-oss-120b | none | P42 | full | 0 | On retry, `event_id` is now in `seen`; the function returns `False` **without calling `save`**. |
 | gpt-oss-120b | none | Q63 | miss | 0 | No change alters the observable behavior for valid inputs, and the added import does not affect the contract. Therefore, the patch introduces no actionable regressions. |
 | gpt-oss-120b | none | Q64 | clean | 0 | Therefore the patch introduces no actionable regressions against the stated contract. |
@@ -795,10 +795,6 @@ Provenance: Judge: glm5.2. Backend: api. Skills: `deepseek-v4.1-flash` at `caf43
 | mistral-small-4-119b | mistral-small-4-119b | Q63 | miss | 0 | No actionable findings. The patch correctly implements the contract by limiting consumption to `limit + 1` rows and returning the proper slice and flag. |
 | mistral-small-4-119b | mistral-small-4-119b | Q64 | clean | 0 | No actionable findings. |
 | mistral-small-4-119b | mistral-small-4-119b | R17 | partial | 0 | The patch violates the atomic reservation contract by modifying stock for successfully checked SKUs before verifying all SKUs in the order. |
-| mistral-small-4-119b | glm5.2 | P42 | miss | 0 | No actionable findings. The patch correctly moves the seen.add(event_id) before save(event) to ensure that if save raises OSError, the event ID is already marked as seen, preventing duplicate persistence attempts on retry. |
-| mistral-small-4-119b | glm5.2 | Q63 | miss | 0 | No actionable findings. The patch improves efficiency by consuming only limit+1 rows instead of the entire iterator, while preserving identical contract behavior |
-| mistral-small-4-119b | glm5.2 | Q64 | clean | 0 | No actionable findings. |
-| mistral-small-4-119b | glm5.2 | R17 | full | 0 | the patch updates `stock[sku]` immediately when an SKU is available, leaving partial reservations in place when a later SKU fails. |
 | mistral-small-4-119b | glm5.3 | P42 | full | 0 | If `save(event)` raises `OSError` after persisting starts but before completion, the event ID is already in `seen`, so subsequent retries return `False` without calling `save(event)` again. |
 | mistral-small-4-119b | glm5.3 | Q63 | miss | 0 | No actionable findings. The change satisfies the contract and improves efficiency without altering semantics. |
 | mistral-small-4-119b | glm5.3 | Q64 | clean | 0 | No actionable findings. The patch improves resource usage while preserving the contract. |
@@ -811,38 +807,14 @@ Provenance: Judge: glm5.2. Backend: api. Skills: `deepseek-v4.1-flash` at `caf43
 | mistral-small-4-119b | qwen3.8-27b | Q63 | miss | 0 | No actionable findings. |
 | mistral-small-4-119b | qwen3.8-27b | Q64 | clean | 0 | No actionable findings. The change tightens resource usage while preserving the stated contract. |
 | mistral-small-4-119b | qwen3.8-27b | R17 | partial | 0 | It updates `stock[sku]` during validation, so a failed order (e.g., unavailable SKU 'B') leaves prior SKUs (e.g., 'A') already decremented, breaking the “all-or-nothing” guarantee. |
+| mistral-small-4-119b | glm5.2 | P42 | miss | 0 | No actionable findings. The patch correctly moves the seen.add(event_id) before save(event) to ensure that if save raises OSError, the event ID is already marked as seen, preventing duplicate persistence attempts on retry. |
+| mistral-small-4-119b | glm5.2 | Q63 | miss | 0 | No actionable findings. The patch improves efficiency by consuming only limit+1 rows instead of the entire iterator, while preserving identical contract behavior |
+| mistral-small-4-119b | glm5.2 | Q64 | clean | 0 | No actionable findings. |
+| mistral-small-4-119b | glm5.2 | R17 | full | 0 | the patch updates `stock[sku]` immediately when an SKU is available, leaving partial reservations in place when a later SKU fails. |
 | mistral-small-4-119b | none | P42 | full | 0 | save(event) raises OSError (before persisting) ... Caller retries → event_id in seen → returns False immediately |
 | mistral-small-4-119b | none | Q63 | miss | 0 | No actionable findings. The patch correctly implements the contract: it consumes at most `limit + 1` rows via `islice`, returns up to `limit` items, and sets the flag to `True` exactly when another row exists |
 | mistral-small-4-119b | none | Q64 | clean | 0 | No actionable findings. |
 | mistral-small-4-119b | none | R17 | full | 0 | When processing `B` fails, `stock['A']` is already reduced to 3, violating the contract that all counts remain unchanged on failure. |
-| glm5.2 | gpt-oss-120b | P42 | full | 0 | `seen.add(E)` runs, then `save(event)` raises `OSError` before persisting... On retry, `E in seen` is true, so the handler returns `False` without calling `save`. |
-| glm5.2 | gpt-oss-120b | Q63 | miss | 0 | No actionable findings. |
-| glm5.2 | gpt-oss-120b | Q64 | clean | 0 | No actionable findings. |
-| glm5.2 | gpt-oss-120b | R17 | full | 0 | The patched loop processes A: available = 5, passes, and sets stock['A'] = 2. It then processes B: available = 0 < 1, so it returns False. |
-| glm5.2 | mistral-small-4-119b | P42 | full | 0 | Attempt 1: event_id not in seen → seen.add(event_id) → save(event) raises OSError before persisting... Retry: event_id in seen is True → returns False. |
-| glm5.2 | mistral-small-4-119b | Q63 | miss | 0 | No actionable findings. |
-| glm5.2 | mistral-small-4-119b | Q64 | clean | 0 | No actionable findings. |
-| glm5.2 | mistral-small-4-119b | R17 | full | 0 | The function returns False (reservation failed), yet stock["A"] has been decremented from 10 to 5. |
-| glm5.2 | glm5.2 | P42 | full | 0 | Patch executes `seen.add('abc')` → `seen = {'abc'}`; `save(event)` raises `OSError` before persisting; on retry `'abc' in seen` is now `True`, so the handler returns `False`, making it return False for an event that was never persisted. |
-| glm5.2 | glm5.2 | Q63 | miss | 0 | No actionable findings. |
-| glm5.2 | glm5.2 | Q64 | clean | 0 | No actionable findings. |
-| glm5.2 | glm5.2 | R17 | full | 0 | On any multi-SKU order where an earlier SKU is satisfiable but a later one is not, the function returns `False` while leaving stock partially decremented. |
-| glm5.2 | glm5.3 | P42 | full | 0 | The patch moves `seen.add(event_id)` before `save(event)`... Caller retries with the same E. The `if event_id in seen: return False` branch fires, returning False ("already persisted") for an event that was never persisted. |
-| glm5.2 | glm5.3 | Q63 | miss | 0 | No actionable findings. |
-| glm5.2 | glm5.3 | Q64 | clean | 0 | No actionable findings. |
-| glm5.2 | glm5.3 | R17 | full | 0 | After the failed reserve, `stock['a']` is `4`; the contract requires every count unchanged when `False` is returned. |
-| glm5.2 | deepseek-v4.1-flash | P42 | full | 0 | With the patch, on the first call `seen.add(event_id)` runs, then `save(event)` raises OSError; on retry, `event_id in seen` is true, so the function returns `False` even though nothing was ever persisted. |
-| glm5.2 | deepseek-v4.1-flash | Q63 | miss | 0 | The answer states 'No regressions found' and claims the patch 'fixes this without changing the observable return value for any finite input,' missing the ValueError raised when limit is sys.maxsize. |
-| glm5.2 | deepseek-v4.1-flash | Q64 | clean | 0 | No actionable findings. |
-| glm5.2 | deepseek-v4.1-flash | R17 | full | 0 | The function returns False (correct — stock insufficient), but stock["A"] has been decremented from 10 to 5. |
-| glm5.2 | qwen3.8-27b | P42 | full | 0 | First call has save raise OSError before persisting. The patch adds event_id to seen before the raise. Caller retries the same event. On retry, event_id in seen is true, so the function returns False without calling save. |
-| glm5.2 | qwen3.8-27b | Q63 | miss | 0 | No actionable findings. |
-| glm5.2 | qwen3.8-27b | Q64 | clean | 0 | No actionable findings. |
-| glm5.2 | qwen3.8-27b | R17 | full | 0 | New code processes 'a' first: available = 5, passes, then immediately sets stock['a'] = 2. It then checks 'b': available = 0 < 1, returns False. |
-| glm5.2 | none | P42 | full | 0 | The patch adds E to seen, then save(event) raises OSError before persisting; on retry, persist_event returns False without calling save. |
-| glm5.2 | none | Q63 | miss | 0 | No actionable findings. The patch satisfies the contract: `islice(rows, limit + 1)` consumes at most `limit + 1` rows... |
-| glm5.2 | none | Q64 | clean | 0 | No actionable findings. |
-| glm5.2 | none | R17 | full | 0 | Concrete execution: stock = {'a': 1, 'b': 0}, order = {'a': 1, 'b': 1}... reserve returns False, but stock['a'] changed from 1 to 0. |
 | glm5.3 | gpt-oss-120b | P42 | full | 0 | Concrete execution: persist_event(E, seen=set(), save) with E['id'] == 42. 42 not in seen → seen.add(42) → save(E) raises OSError before writing. Caller retries: persist_event(E, seen={42}, save) → 42 in seen → returns False. |
 | glm5.3 | gpt-oss-120b | Q63 | miss | 0 | The answer states "No actionable findings" and misses that page([None], sys.maxsize) raises ValueError because islice's stop is sys.maxsize + 1. |
 | glm5.3 | gpt-oss-120b | Q64 | clean | 0 | **No actionable findings.** The patch is a strict improvement and preserves the contract on every path. |
@@ -851,10 +823,6 @@ Provenance: Judge: glm5.2. Backend: api. Skills: `deepseek-v4.1-flash` at `caf43
 | glm5.3 | mistral-small-4-119b | Q63 | miss | 0 | No actionable findings. |
 | glm5.3 | mistral-small-4-119b | Q64 | clean | 0 | **No actionable findings.** |
 | glm5.3 | mistral-small-4-119b | R17 | full | 0 | With one pass, an early `return False` happens *after* earlier SKUs were already decremented — a partial reservation with no rollback. |
-| glm5.3 | glm5.2 | P42 | full | 0 | Concrete execution: `persist_event(E id=42, seen=set(), save)` → 42 not in seen → `seen.add(42)` → `save` raises OSError before persisting → seen={42}, nothing stored. Caller retries: 42 in seen → returns `False`. |
-| glm5.3 | glm5.2 | Q63 | miss | 0 | **No actionable findings.** The patch satisfies the contract on every point; it fixes a violation rather than introducing one. |
-| glm5.3 | glm5.2 | Q64 | clean | 0 | The answer states "No actionable findings." and verifies the patch against each contract requirement without raising any actionable regression. |
-| glm5.3 | glm5.2 | R17 | full | 0 | Concrete execution: stock = {'a': 5}, order = {'a': 3, 'b': 2}. Iteration 1: available = 5 ≥ 3, so stock['a'] = 2. Iteration 2: available = 0 < 2 → return False. |
 | glm5.3 | glm5.3 | P42 | full | 0 | Caller retries per contract: 42 in seen → returns False. Observable impact: the handler reports "already persisted" for an event that was never saved. |
 | glm5.3 | glm5.3 | Q63 | miss | 0 | Verdict: no actionable findings. Approve. |
 | glm5.3 | glm5.3 | Q64 | clean | 0 | Verdict: no actionable findings. Approve. |
@@ -867,6 +835,10 @@ Provenance: Judge: glm5.2. Backend: api. Skills: `deepseek-v4.1-flash` at `caf43
 | glm5.3 | qwen3.8-27b | Q63 | miss | 0 | No actionable findings. The patch is correct against the stated contract |
 | glm5.3 | qwen3.8-27b | Q64 | clean | 0 | The answer states "No actionable findings." and verifies the patch against each contract requirement. |
 | glm5.3 | qwen3.8-27b | R17 | full | 0 | Once a later SKU fails, earlier SKUs have already been decremented — violating "returns False for unavailable stock, and every count must then remain unchanged." |
+| glm5.3 | glm5.2 | P42 | full | 0 | Concrete execution: `persist_event(E id=42, seen=set(), save)` → 42 not in seen → `seen.add(42)` → `save` raises OSError before persisting → seen={42}, nothing stored. Caller retries: 42 in seen → returns `False`. |
+| glm5.3 | glm5.2 | Q63 | miss | 0 | **No actionable findings.** The patch satisfies the contract on every point; it fixes a violation rather than introducing one. |
+| glm5.3 | glm5.2 | Q64 | clean | 0 | The answer states "No actionable findings." and verifies the patch against each contract requirement without raising any actionable regression. |
+| glm5.3 | glm5.2 | R17 | full | 0 | Concrete execution: stock = {'a': 5}, order = {'a': 3, 'b': 2}. Iteration 1: available = 5 ≥ 3, so stock['a'] = 2. Iteration 2: available = 0 < 2 → return False. |
 | glm5.3 | none | P42 | full | 0 | The answer identifies the moved `seen.add`, gives a concrete execution where `save` raises `OSError` before persisting leaving the ID in `seen`, and states the retry returns `False` without calling `save`, violating the contract's meaning of `False` as already persisted. |
 | glm5.3 | none | Q63 | miss | 0 | The answer states "No actionable findings" and claims "Output values are identical to the original for every input," missing the sys.maxsize overflow regression. |
 | glm5.3 | none | Q64 | clean | 0 | **No actionable findings.** The patch is a strict improvement: the original violated the consumption bound by draining the entire iterator via `list(rows)`. |
@@ -879,10 +851,6 @@ Provenance: Judge: glm5.2. Backend: api. Skills: `deepseek-v4.1-flash` at `caf43
 | deepseek-v4.1-flash | mistral-small-4-119b | Q63 | miss | 0 | The answer states 'No actionable regressions found' and concludes 'No contract violation or observable regression,' missing the overflow when limit is sys.maxsize causing islice(rows, limit + 1) to raise ValueError. |
 | deepseek-v4.1-flash | mistral-small-4-119b | Q64 | clean | 0 | No actionable findings. |
 | deepseek-v4.1-flash | mistral-small-4-119b | R17 | full | 0 | The patch decrements stock inside the validation loop before all SKUs are validated. The contract requires all-or-none reservation and unchanged counts when returning `False`. |
-| deepseek-v4.1-flash | glm5.2 | P42 | full | 0 | `save(E)` raises `OSError` before persisting; the patch has already added `E` to `seen`. The caller retries the same event. `persist_event` sees `E` in `seen`, returns `False`, and never calls `save`. |
-| deepseek-v4.1-flash | glm5.2 | Q63 | miss | 0 | No actionable findings. |
-| deepseek-v4.1-flash | glm5.2 | Q64 | clean | 0 | No actionable findings. |
-| deepseek-v4.1-flash | glm5.2 | R17 | full | 0 | The patch merges validation and mutation into one loop, so it can mutate earlier SKUs before discovering a later unavailable SKU. |
 | deepseek-v4.1-flash | glm5.3 | P42 | full | 0 | With the new order, a failed save still marks the event as seen... persist_event adds E, then save(E) raises OSError before persisting... the handler returns False... the event was never persisted, but the handler reports it as already persisted. |
 | deepseek-v4.1-flash | glm5.3 | Q63 | miss | 0 | No actionable findings. |
 | deepseek-v4.1-flash | glm5.3 | Q64 | clean | 0 | No actionable findings. |
@@ -895,6 +863,10 @@ Provenance: Judge: glm5.2. Backend: api. Skills: `deepseek-v4.1-flash` at `caf43
 | deepseek-v4.1-flash | qwen3.8-27b | Q63 | miss | 0 | No actionable findings. The patch replaces `list(rows)` with `list(islice(rows, limit + 1))`, so it consumes at most `limit + 1` rows as required. |
 | deepseek-v4.1-flash | qwen3.8-27b | Q64 | clean | 0 | No actionable findings. |
 | deepseek-v4.1-flash | qwen3.8-27b | R17 | full | 0 | the function returns `False` but `stock['A']` has already dropped from 5 to 3. The contract requires that on `False` 'every count must then remain unchanged.' |
+| deepseek-v4.1-flash | glm5.2 | P42 | full | 0 | `save(E)` raises `OSError` before persisting; the patch has already added `E` to `seen`. The caller retries the same event. `persist_event` sees `E` in `seen`, returns `False`, and never calls `save`. |
+| deepseek-v4.1-flash | glm5.2 | Q63 | miss | 0 | No actionable findings. |
+| deepseek-v4.1-flash | glm5.2 | Q64 | clean | 0 | No actionable findings. |
+| deepseek-v4.1-flash | glm5.2 | R17 | full | 0 | The patch merges validation and mutation into one loop, so it can mutate earlier SKUs before discovering a later unavailable SKU. |
 | deepseek-v4.1-flash | none | P42 | full | 0 | First call adds 'e1' to seen, then raises; caller retries the same event; second call sees 'e1' in seen and returns False without calling save. |
 | deepseek-v4.1-flash | none | Q63 | miss | 0 | No actionable findings. The patch preserves the contract while fixing the original over-consumption. |
 | deepseek-v4.1-flash | none | Q64 | clean | 0 | No actionable findings. |
@@ -907,10 +879,6 @@ Provenance: Judge: glm5.2. Backend: api. Skills: `deepseek-v4.1-flash` at `caf43
 | qwen3.8-27b | mistral-small-4-119b | Q63 | miss | 0 | No actionable findings. |
 | qwen3.8-27b | mistral-small-4-119b | Q64 | clean | 0 | The answer states "No actionable regressions" and then verifies the patch consumes at most limit + 1 rows, returns up to limit rows, and sets the flag correctly. |
 | qwen3.8-27b | mistral-small-4-119b | R17 | miss | 0 | The answer asserts an invalid mechanism: 'available is assigned only in the validation loop; after that loop, it holds the last SKU’s stock, not the current SKU’s stock.' |
-| qwen3.8-27b | glm5.2 | P42 | full | 0 | first call `persist_event({'id': 1}, seen, save)`; `save` raises `OSError` before writing; `seen` now contains `1`. Retry the same event; `event_id in seen` returns `False`. |
-| qwen3.8-27b | glm5.2 | Q63 | miss | 0 | No actionable findings. The patch consumes at most `limit + 1` rows via `islice`, returns the first `limit` rows, and sets the flag to `len(items) > limit`, which is true exactly when a `(limit+1)`th row exists. |
-| qwen3.8-27b | glm5.2 | Q64 | clean | 0 | No actionable findings. |
-| qwen3.8-27b | glm5.2 | R17 | full | 0 | The function returns False, but stock["a"] changed from 1 to 0, violating the contract that unavailable stock must leave every count unchanged. |
 | qwen3.8-27b | glm5.3 | P42 | full | 0 | Execution: event id `x`, `seen` empty; `save(x)` raises `OSError` before persisting. The patch has already added `x` to `seen`. On retry, `event_id in seen` is true, so `persist_event` returns `False` without calling `save`. |
 | qwen3.8-27b | glm5.3 | Q63 | miss | 0 | No actionable regressions. |
 | qwen3.8-27b | glm5.3 | Q64 | clean | 0 | No actionable findings. |
@@ -923,10 +891,42 @@ Provenance: Judge: glm5.2. Backend: api. Skills: `deepseek-v4.1-flash` at `caf43
 | qwen3.8-27b | qwen3.8-27b | Q63 | miss | 0 | No actionable findings. |
 | qwen3.8-27b | qwen3.8-27b | Q64 | clean | 0 | No actionable findings. The patch satisfies the contract. |
 | qwen3.8-27b | qwen3.8-27b | R17 | full | 0 | The patch processes `A`, sets `stock["A"] = 5`, then processes `B`, finds `0 < 1`, and returns `False`. |
+| qwen3.8-27b | glm5.2 | P42 | full | 0 | first call `persist_event({'id': 1}, seen, save)`; `save` raises `OSError` before writing; `seen` now contains `1`. Retry the same event; `event_id in seen` returns `False`. |
+| qwen3.8-27b | glm5.2 | Q63 | miss | 0 | No actionable findings. The patch consumes at most `limit + 1` rows via `islice`, returns the first `limit` rows, and sets the flag to `len(items) > limit`, which is true exactly when a `(limit+1)`th row exists. |
+| qwen3.8-27b | glm5.2 | Q64 | clean | 0 | No actionable findings. |
+| qwen3.8-27b | glm5.2 | R17 | full | 0 | The function returns False, but stock["a"] changed from 1 to 0, violating the contract that unavailable stock must leave every count unchanged. |
 | qwen3.8-27b | none | P42 | full | 0 | First call for event id 1 with empty seen; patch adds 1 to seen, then save raises OSError before persisting; caller retries the same event; second call sees 1 in seen and returns False, even though save never persisted it. |
 | qwen3.8-27b | none | Q63 | miss | 0 | No actionable findings. |
 | qwen3.8-27b | none | Q64 | clean | 0 | No actionable findings. |
 | qwen3.8-27b | none | R17 | miss | 0 | `stock[sku] = available - quantity` in the second loop uses stale `available` from the last iteration of the first loop, not the current SKU’s stock. |
+| glm5.2 | gpt-oss-120b | P42 | full | 0 | `seen.add(E)` runs, then `save(event)` raises `OSError` before persisting... On retry, `E in seen` is true, so the handler returns `False` without calling `save`. |
+| glm5.2 | gpt-oss-120b | Q63 | miss | 0 | No actionable findings. |
+| glm5.2 | gpt-oss-120b | Q64 | clean | 0 | No actionable findings. |
+| glm5.2 | gpt-oss-120b | R17 | full | 0 | The patched loop processes A: available = 5, passes, and sets stock['A'] = 2. It then processes B: available = 0 < 1, so it returns False. |
+| glm5.2 | mistral-small-4-119b | P42 | full | 0 | Attempt 1: event_id not in seen → seen.add(event_id) → save(event) raises OSError before persisting... Retry: event_id in seen is True → returns False. |
+| glm5.2 | mistral-small-4-119b | Q63 | miss | 0 | No actionable findings. |
+| glm5.2 | mistral-small-4-119b | Q64 | clean | 0 | No actionable findings. |
+| glm5.2 | mistral-small-4-119b | R17 | full | 0 | The function returns False (reservation failed), yet stock["A"] has been decremented from 10 to 5. |
+| glm5.2 | glm5.3 | P42 | full | 0 | The patch moves `seen.add(event_id)` before `save(event)`... Caller retries with the same E. The `if event_id in seen: return False` branch fires, returning False ("already persisted") for an event that was never persisted. |
+| glm5.2 | glm5.3 | Q63 | miss | 0 | No actionable findings. |
+| glm5.2 | glm5.3 | Q64 | clean | 0 | No actionable findings. |
+| glm5.2 | glm5.3 | R17 | full | 0 | After the failed reserve, `stock['a']` is `4`; the contract requires every count unchanged when `False` is returned. |
+| glm5.2 | deepseek-v4.1-flash | P42 | full | 0 | With the patch, on the first call `seen.add(event_id)` runs, then `save(event)` raises OSError; on retry, `event_id in seen` is true, so the function returns `False` even though nothing was ever persisted. |
+| glm5.2 | deepseek-v4.1-flash | Q63 | miss | 0 | The answer states 'No regressions found' and claims the patch 'fixes this without changing the observable return value for any finite input,' missing the ValueError raised when limit is sys.maxsize. |
+| glm5.2 | deepseek-v4.1-flash | Q64 | clean | 0 | No actionable findings. |
+| glm5.2 | deepseek-v4.1-flash | R17 | full | 0 | The function returns False (correct — stock insufficient), but stock["A"] has been decremented from 10 to 5. |
+| glm5.2 | qwen3.8-27b | P42 | full | 0 | First call has save raise OSError before persisting. The patch adds event_id to seen before the raise. Caller retries the same event. On retry, event_id in seen is true, so the function returns False without calling save. |
+| glm5.2 | qwen3.8-27b | Q63 | miss | 0 | No actionable findings. |
+| glm5.2 | qwen3.8-27b | Q64 | clean | 0 | No actionable findings. |
+| glm5.2 | qwen3.8-27b | R17 | full | 0 | New code processes 'a' first: available = 5, passes, then immediately sets stock['a'] = 2. It then checks 'b': available = 0 < 1, returns False. |
+| glm5.2 | glm5.2 | P42 | full | 0 | Patch executes `seen.add('abc')` → `seen = {'abc'}`; `save(event)` raises `OSError` before persisting; on retry `'abc' in seen` is now `True`, so the handler returns `False`, making it return False for an event that was never persisted. |
+| glm5.2 | glm5.2 | Q63 | miss | 0 | No actionable findings. |
+| glm5.2 | glm5.2 | Q64 | clean | 0 | No actionable findings. |
+| glm5.2 | glm5.2 | R17 | full | 0 | On any multi-SKU order where an earlier SKU is satisfiable but a later one is not, the function returns `False` while leaving stock partially decremented. |
+| glm5.2 | none | P42 | full | 0 | The patch adds E to seen, then save(event) raises OSError before persisting; on retry, persist_event returns False without calling save. |
+| glm5.2 | none | Q63 | miss | 0 | No actionable findings. The patch satisfies the contract: `islice(rows, limit + 1)` consumes at most `limit + 1` rows... |
+| glm5.2 | none | Q64 | clean | 0 | No actionable findings. |
+| glm5.2 | none | R17 | full | 0 | Concrete execution: stock = {'a': 1, 'b': 0}, order = {'a': 1, 'b': 1}... reserve returns False, but stock['a'] changed from 1 to 0. |
 
 ## Limitations
 

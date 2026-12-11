@@ -17,11 +17,11 @@ SCRIPT = ROOT / "scripts" / "run_eval.py"
 RENDER = ROOT / "scripts" / "render_cross.py"
 
 sys.path.insert(0, str(ROOT))
-from scripts.render_cross import _benchmark_to_diff_records  # noqa: E402
 from scripts.run_eval import (  # noqa: E402
     build_codebase_prompt,
     load_benchmark_bugs,
 )
+from torvalds_skill.report.cross_data import _benchmark_to_diff_records  # noqa: E402
 
 
 class TestBuildCodebasePrompt:

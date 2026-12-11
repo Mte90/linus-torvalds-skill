@@ -11,9 +11,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Add src to path for torvalds_skill imports
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
 
 def run_stage(name: str, cmd: list[str], dry_run: bool = False) -> bool:
     """Run a single pipeline stage."""
@@ -64,7 +61,7 @@ def main():
     MODEL_VARIANTS = [(m, str(skill_path(m)), str(soul_path(m))) for m in all_models()]
 
     def build_distill_commands():
-        """Build distill commands for all 4 models."""
+        """Build distill commands for all models."""
         cmds = []
         for model, skill_out, _ in MODEL_VARIANTS:
             cmds.append(
@@ -73,7 +70,7 @@ def main():
         return cmds
 
     def build_soul_commands():
-        """Build soul commands for all 4 models."""
+        """Build soul commands for all models."""
         cmds = []
         for model, _, soul_out in MODEL_VARIANTS:
             cmds.append(

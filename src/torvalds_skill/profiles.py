@@ -12,7 +12,7 @@ Profile sources (in order of precedence):
 
 Usage:
     from torvalds_skill.profiles import get_profile
-    profile = get_profile("glm5.2")
+    profile = get_profile("glm5.3")
     print(profile.timeout, profile.max_tokens)
 """
 
@@ -78,21 +78,8 @@ KNOWN_PROFILES: dict[str, ModelProfile] = {
         max_tokens=16000,
         parallel_workers=3,
         review_timeout=2400,
-        fallback_models=["mistral-small-4-119b", "glm5.2"],
+        fallback_models=["mistral-small-4-119b", "deepseek-v4.1-flash"],
         review_max_tokens=None,
-    ),
-    "glm5.2": ModelProfile(
-        reasoning=True,
-        slow=True,
-        prompt_budget_chars=30000,  # Smaller budget due to reasoning overhead
-        distill_mode="single",  # GLM requires single-call mode
-        strict_truncation=True,
-        timeout=600,
-        max_tokens=16000,  # from profiles, replaces GLM_MAX_TOKENS
-        parallel_workers=3,  # GLM keeps parallelism (provider rate-limit decision, explicit per task 3.2)
-        review_timeout=2400,  # 40 min for GLM5.2 reviews
-        fallback_models=["mistral-small-4-119b", "gpt-oss-120b"],
-        review_max_tokens=32000,
     ),
     "mistral-small-4-119b": ModelProfile(
         reasoning=True,
@@ -104,7 +91,7 @@ KNOWN_PROFILES: dict[str, ModelProfile] = {
         max_tokens=16000,
         parallel_workers=3,
         review_timeout=2400,
-        fallback_models=["gpt-oss-120b", "glm5.2"],
+        fallback_models=["gpt-oss-120b", "deepseek-v4.1-flash"],
         # Context: 120K tokens. With 60K the model spends the entire budget on
         # reasoning and never emits content (reasoning_only_response). 16K
         # forces it to stop thinking and produce the review (~19s, verified).
@@ -122,7 +109,7 @@ KNOWN_PROFILES: dict[str, ModelProfile] = {
     ),
     "qwen3.8-27b": ModelProfile(
         # Reasoning model (verified: spends budget on thinking traces before
-        # content, like glm5.2) — single-call distill, long timeouts.
+        # content, like glm5.3) — single-call distill, long timeouts.
         # Context: 240K tokens. review_max_tokens=131072 leaves room for both
         # the reasoning phase and the final review output.
         reasoning=True,
@@ -138,7 +125,7 @@ KNOWN_PROFILES: dict[str, ModelProfile] = {
         review_max_tokens=131072,
     ),
     "glm5.3": ModelProfile(
-        # Same generation family as glm5.2 but with 1M-token context window.
+        # Same generation family as glm5.3 but with 1M-token context window.
         reasoning=True,
         slow=True,
         # Review path sends whole prompts when they fit the budget; glm5.3
@@ -154,7 +141,7 @@ KNOWN_PROFILES: dict[str, ModelProfile] = {
         max_tokens=16000,
         parallel_workers=3,
         review_timeout=2400,
-        fallback_models=["mistral-small-4-119b", "gpt-oss-120b", "glm5.2"],
+        fallback_models=["mistral-small-4-119b", "gpt-oss-120b", "deepseek-v4.1-flash"],
         review_max_tokens=32000,
     ),
     "deepseek-v4.1-flash": ModelProfile(
@@ -169,14 +156,14 @@ KNOWN_PROFILES: dict[str, ModelProfile] = {
         max_tokens=16000,
         parallel_workers=3,
         review_timeout=2400,
-        fallback_models=["gpt-oss-120b", "glm5.2"],
+        fallback_models=["gpt-oss-120b", "mistral-small-4-119b"],
         review_max_tokens=32000,
     ),
 }
 
 # Default profile for unknown models
 # Rationale for defaults:
-# - parallel_workers=3: Match known profiles (gpt-oss-120b, glm5.2, mistral) for consistent throughput
+# - parallel_workers=3: Match known profiles (gpt-oss-120b, mistral, glm5.3) for consistent throughput
 # - distill_mode="two-stage": Safer default for unknown models; single-call is GLM-specific
 # - no fallback_models: Unknown models shouldn't chain to known profiles automatically
 # - timeout=120: Standard timeout; slow/reasoning models set this explicitly in their profiles
@@ -317,14 +304,14 @@ def get_profile(model: str | None = None, default: ModelProfile | None = None) -
     This is the ONLY place in src/ where model names are matched.
 
     Args:
-        model: Model name (e.g., "glm5.2", "gpt-oss-120b"). Case-insensitive.
+        model: Model name (e.g., "glm5.3", "gpt-oss-120b"). Case-insensitive.
         default: Default profile to use if model not found (defaults to DEFAULT_PROFILE)
 
     Returns:
         ModelProfile for the model, with env overrides applied
 
     Example:
-        >>> profile = get_profile("glm5.2")
+        >>> profile = get_profile("glm5.3")
         >>> profile.timeout
         600
         >>> profile.reasoning

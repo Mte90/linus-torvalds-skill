@@ -29,7 +29,7 @@ def test_word_count_matches_wc():
     assert count == expected, f"gpt-oss skill: expected {expected}, got {count}"
 
     # Test glm skill
-    glm_p = skill_path("glm5.2")
+    glm_p = skill_path("glm5.3")
     count = word_count(glm_p)
     result = subprocess.run(["wc", "-w", str(glm_p)], capture_output=True, text=True, check=True)
     expected = int(result.stdout.split()[0])
@@ -51,11 +51,10 @@ def test_variant_stats_populated():
 
     stats = get_variant_stats()
 
-    assert len(stats) == 6
+    assert len(stats) == 5
     models = {s["model"] for s in stats}
     assert models == {
         "gpt-oss-120b",
-        "glm5.2",
         "glm5.3",
         "deepseek-v4.1-flash",
         "mistral-small-4-119b",
@@ -81,12 +80,12 @@ def test_profile_table_matches_profiles_py():
     table = profile_table()
 
     # Check that table contains expected models
-    assert "glm5.2" in table
+    assert "glm5.3" in table
     assert "gpt-oss-120b" in table
     assert "mistral-small-4-119b" in table
 
     # Verify timeout values match profiles
-    for model_name in ["glm5.2", "gpt-oss-120b", "mistral-small-4-119b"]:
+    for model_name in ["glm5.3", "gpt-oss-120b", "mistral-small-4-119b"]:
         profile = get_profile(model_name)
         assert str(profile.timeout) in table, f"{model_name} timeout {profile.timeout} not in table"
         assert str(profile.max_tokens) in table, (
@@ -106,7 +105,7 @@ def test_skill_table_format():
     assert lines[1] == "|---|---|---|"
 
     # Check data rows
-    assert len(lines) == 8  # header + separator + 6 data rows
+    assert len(lines) == 7  # header + separator + 5 data rows
     for line in lines[2:]:
         assert line.startswith("|")
         assert line.endswith("|")
@@ -125,7 +124,7 @@ def test_soul_table_format():
     assert lines[1] == "|---|---|"
 
     # Check data rows
-    assert len(lines) == 8  # header + separator + 6 data rows
+    assert len(lines) == 7  # header + separator + 5 data rows
     for line in lines[2:]:
         assert line.startswith("|")
         assert line.endswith("|")

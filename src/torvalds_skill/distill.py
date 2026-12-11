@@ -42,6 +42,7 @@ from .distill_prompts import (
 )
 from .distill_sanitize import (
     _strip_markdown_tables,
+    check_theme_purity,
     generalize_trigger,
     rebalance_severities,
     sanitize_skill,
@@ -53,15 +54,22 @@ _data_cache: dict[tuple, tuple[float, object]] = {}
 PIPELINE_VERSION = "2b-frontmatter-traceability-v1"
 
 # Default severity weights for sampling (fallback when calibration.json missing)
-# reject ≈3x, request-changes ≈2x, nitpick ≈1x
+# reject ≈3x, request-changes ≈2x, nitpick ≈1x, approve/discussion also weighted
 DEFAULT_SEVERITY_WEIGHTS = {
     "reject": 3.0,
     "request-changes": 2.0,
     "nitpick": 1.0,
+    "approve": 1.0,
+    "discussion": 1.0,
 }
 
 # Maximum proportion of samples that can come from nitpick sources
 MAX_NITPICK_PROPORTION = 0.15  # ~15% cap
+
+# Approve/discussion sampling floor: the corpus holds 2,685 approve (7%) and 7,723
+# discussion (20%) moves of ~38,000 (derived from data/moves.jsonl); weighting toward
+# reject would otherwise crowd them out of the sample.
+APPROVE_DISCUSSION_FLOOR = 0.20  # minimum share of the sample for approve+discussion
 
 
 def _load_json_cached(path: Path) -> dict | list:
@@ -191,6 +199,29 @@ def _weighted_sample_patterns(
             sampled.extend(remaining[:needed])
             if len(sampled) >= top_n:
                 break
+
+    # Approve/discussion floor: see APPROVE_DISCUSSION_FLOOR above. Replace the
+    # tail of the sample with non-finding patterns when weighting crowded them out.
+    non_finding = ("approve", "discussion")
+    available = sum(len(by_severity.get(sev, [])) for sev in non_finding)
+    min_share = min(int(top_n * APPROVE_DISCUSSION_FLOOR), available)
+    in_sample = sum(1 for p in sampled if p.get("severity") in non_finding)
+    if in_sample < min_share:
+        already = {id(p) for p in sampled}
+        pool = [p for sev in non_finding for p in by_severity.get(sev, []) if id(p) not in already]
+        removable = sum(1 for p in sampled if p.get("severity") not in non_finding)
+        deficit = min(min_share - in_sample, len(pool), removable)
+        if deficit:
+            # Trim finding items from the tail so no non-finding item already
+            # present is lost, then append the missing non-finding patterns.
+            trimmed: list = []
+            removed = 0
+            for pattern in reversed(sampled):
+                if removed < deficit and pattern.get("severity") not in non_finding:
+                    removed += 1
+                    continue
+                trimmed.append(pattern)
+            sampled = list(reversed(trimmed)) + pool[:deficit]
 
     return sampled[:top_n]
 
@@ -1005,6 +1036,12 @@ def distill_skill(
     print("\npost-processing...")
     skill_md = sanitize_skill(skill_md)
     skill_md, _ = rebalance_severities(skill_md, calibration or {})  # type: ignore[assignment]
+
+    # Check theme purity (post-hoc check on LLM output)
+    purity_warnings = check_theme_purity(skill_md)
+    for warning in purity_warnings:
+        print(f"  WARNING: {warning}", file=sys.stderr)
+
     skill_md = _strip_markdown_tables(skill_md)
     skill_md = _repair_missing_sections(skill_md, model=model, calibration=calibration)
     # Validation: check structure and severity consistency

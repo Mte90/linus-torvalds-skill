@@ -15,13 +15,8 @@ Run from repository root: python3 src/torvalds_skill/report/build_comparison.py
 
 import json
 import re
-import sys
 from collections import defaultdict
 from pathlib import Path
-
-_SRC = Path(__file__).resolve().parents[2]
-if str(_SRC) not in sys.path:
-    sys.path.insert(0, str(_SRC))
 
 try:
     from .comparison_render import generate_markdown, generate_scorecard  # noqa: F401
@@ -822,9 +817,6 @@ def extract_skill_triggers(skill_path: Path) -> list[str]:
     content = skill_path.read_text(encoding="utf-8", errors="replace")
 
     # Import here to avoid circular dependency
-    import sys
-
-    sys.path.insert(0, str(Path(__file__).parent))
     from trigger_patterns import extract_triggers
 
     # Auto-detect style and extract

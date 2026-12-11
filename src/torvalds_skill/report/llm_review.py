@@ -19,13 +19,9 @@ import urllib.request
 from pathlib import Path
 
 # Import unified cache
-_SRC = Path(__file__).resolve().parents[2]
-if str(_SRC) not in sys.path:
-    sys.path.insert(0, str(_SRC))
-from torvalds_skill import cache as llm_cache  # noqa: E402
-from torvalds_skill import (  # noqa: E402  # import not at top due to sys.path manipulation
-    config as project_config,
-)
+from torvalds_skill import cache as llm_cache
+from torvalds_skill import config as project_config
+from torvalds_skill.llm_stream import apply_thinking_keys, consume_sse_stream
 
 CHAT_URL = project_config.CHAT_URL
 
@@ -186,43 +182,19 @@ def call_llm(
     # Some reasoning models (Mistral) exhaust the token budget on
     # reasoning_content and emit zero content; reasoning_effort caps the
     # reasoning phase so content still fits in max_tokens.
-    use_thinking = getattr(profile, "enable_thinking", True)
-    reasoning_effort = getattr(profile, "reasoning_effort", None)
-    if reasoning_effort:
-        payload["reasoning_effort"] = reasoning_effort
-    else:
-        payload["chat_template_kwargs"] = {"enable_thinking": use_thinking}
-        payload["enable_thinking"] = use_thinking
+    apply_thinking_keys(payload, profile)
     body = json.dumps(payload).encode("utf-8")
     read_timeout = getattr(project_config, "READ_TIMEOUT", 120) if project_config else 120
 
     inner_retries = 3
     result = ""
     for inner_attempt in range(inner_retries):
-        content_parts = []
-        reasoning_parts = []
-        finish_reason = None
         req = urllib.request.Request(CHAT_URL, data=body, headers=headers(), method="POST")
         with _WallClockTimeout(timeout):
             with urllib.request.urlopen(req, timeout=read_timeout) as resp:
-                for raw in resp:
-                    line = raw.decode("utf-8").strip()
-                    if not line or not line.startswith("data: "):
-                        continue
-                    data_str = line[6:]
-                    if data_str == "[DONE]":
-                        break
-                    chunk = json.loads(data_str)
-                    choice = chunk.get("choices", [{}])[0]
-                    finish_reason = choice.get("finish_reason", finish_reason)
-                    delta = choice.get("delta", {})
-                    text = delta.get("content")
-                    if text:
-                        content_parts.append(text)
-                    else:
-                        reasoning = delta.get("reasoning_content")
-                        if reasoning:
-                            reasoning_parts.append(reasoning)
+                content_parts, reasoning_parts, finish_reason = consume_sse_stream(
+                    resp, track_finish_reason=True
+                )
 
         result = "".join(content_parts)
 

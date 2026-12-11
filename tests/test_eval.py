@@ -651,17 +651,16 @@ class TestCrossPairsAndStatusCells:
 
         pairs = _cross_pairs(models_filter)
 
-        # Should have exactly 5 pairs (mistral × all other models)
-        assert len(pairs) == 5
+        # Should have exactly 4 pairs (mistral × all other models)
+        assert len(pairs) == 4
         # All pairs should have mistral as reviewer (first element)
         assert all(m == "mistral-small-4-119b" for m, _ in pairs)
         # No diagonal pairs (mistral × mistral should be excluded)
         assert all(m != s for m, s in pairs)
-        # Should span all other 5 models as skills
+        # Should span all other 4 models as skills
         skills = [s for _, s in pairs]
         assert set(skills) == {
             "gpt-oss-120b",
-            "glm5.2",
             "glm5.3",
             "deepseek-v4.1-flash",
             "qwen3.8-27b",

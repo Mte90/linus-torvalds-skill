@@ -16,10 +16,7 @@ Usage:
 import re
 import sys
 from collections import defaultdict
-from pathlib import Path
 
-# Import skill_paths for skill file locations
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from torvalds_skill.skill_paths import skill_path as _skill_path
 
 

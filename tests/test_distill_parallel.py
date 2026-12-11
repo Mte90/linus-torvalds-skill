@@ -33,7 +33,7 @@ class TestRunCategoriesParallel:
         patterns_by_category = {cat: [{"pattern": "test"}] for cat in categories}
 
         fragments, failed = _run_categories_parallel(
-            categories, patterns_by_category, mock_call_fn, model="glm5.2", max_workers=3
+            categories, patterns_by_category, mock_call_fn, model="glm5.3", max_workers=3
         )
 
         # Verify all categories completed successfully
@@ -61,7 +61,7 @@ class TestRunCategoriesParallel:
 
         # Just verify the function completes with max_workers=2
         fragments, failed = _run_categories_parallel(
-            categories, patterns_by_category, mock_call_fn, model="glm5.2", max_workers=2
+            categories, patterns_by_category, mock_call_fn, model="glm5.3", max_workers=2
         )
 
         # Verify all categories completed
@@ -102,7 +102,7 @@ class TestRunCategoriesParallel:
         # Capture printed output
         with patch("sys.stderr"):
             fragments, failed = _run_categories_parallel(
-                categories, patterns_by_category, mock_call_fn, model="glm5.2", max_workers=1
+                categories, patterns_by_category, mock_call_fn, model="glm5.3", max_workers=1
             )
 
         # Verify cat2 failed and was recorded
@@ -125,7 +125,7 @@ class TestRunCategoriesParallel:
         patterns_by_category = {cat: [{"pattern": f"pattern-{cat}"}] for cat in categories}
 
         fragments, failed = _run_categories_parallel(
-            categories, patterns_by_category, mock_call_fn, model="glm5.2", max_workers=3
+            categories, patterns_by_category, mock_call_fn, model="glm5.3", max_workers=3
         )
 
         # Verify no failures
@@ -146,7 +146,7 @@ class TestDistillCategory:
 
     def test_empty_patterns_returns_empty_string(self):
         """Empty patterns list returns empty string."""
-        result = _distill_category("test-category", [], model="glm5.2")
+        result = _distill_category("test-category", [], model="glm5.3")
         assert result == ""
 
     def test_non_empty_patterns_calls_llm(self):
@@ -165,7 +165,7 @@ class TestDistillCategory:
             mock_call_llm.return_value = "mocked fragment"
 
             with patch("torvalds_skill.distill.log_decision"):
-                result = _distill_category("test-category", patterns, model="glm5.2")
+                result = _distill_category("test-category", patterns, model="glm5.3")
 
                 assert result == "mocked fragment"
                 mock_call_llm.assert_called_once()
@@ -186,7 +186,7 @@ class TestDistillCategory:
             mock_call_llm.side_effect = Exception("LLM error")
 
             with patch("torvalds_skill.distill.log_decision"):
-                result = _distill_category("test-category", patterns, model="glm5.2")
+                result = _distill_category("test-category", patterns, model="glm5.3")
 
                 assert result == ""
 
@@ -194,8 +194,8 @@ class TestDistillCategory:
 class TestDistillSkillIntegration:
     """Integration tests for distill_skill with parallel execution."""
 
-    def test_distill_skill_uses_parallel_for_glm52(self):
-        """distill_skill uses parallel execution for glm5.2 model."""
+    def test_distill_skill_uses_parallel_for_glm53(self):
+        """distill_skill uses parallel execution for glm5.3 model."""
         import json
         import tempfile
         from pathlib import Path
@@ -284,8 +284,8 @@ Tone guidelines."""
 
                             with patch("torvalds_skill.distill.config.WALL_CLOCK_CATEGORY", 300):
                                 with patch("torvalds_skill.distill.log_decision"):
-                                    # glm5.2 resolves to single-call mode: exactly 1 call (B1 fix)
-                                    distill_skill(patterns_path, output_path, model="glm5.2")
+                                    # glm5.3 resolves to single-call mode: exactly 1 call (B1 fix)
+                                    distill_skill(patterns_path, output_path, model="glm5.3")
 
                                     assert mock_call_llm.call_count == 1
 
@@ -294,7 +294,7 @@ Tone guidelines."""
                                     distill_skill(
                                         patterns_path,
                                         output_path,
-                                        model="glm5.2",
+                                        model="glm5.3",
                                         distill_mode="two-stage",
                                     )
 
@@ -332,14 +332,14 @@ class TestMaxWorkersEnvironmentVariable:
             del os.environ["DISTILL_MAX_WORKERS"]
 
     def test_non_glm_model_forces_single_worker(self):
-        """Non-glm5.2 model forces max_workers=1 regardless of env var."""
+        """Non-glm5.3 model forces max_workers=1 regardless of env var."""
         os.environ["DISTILL_MAX_WORKERS"] = "10"
 
         try:
             env_workers = int(os.environ.get("DISTILL_MAX_WORKERS", 3))
             model = "mistral-small"
 
-            if model and "glm5.2" not in model.lower():
+            if model and "glm5.3" not in model.lower():
                 max_workers = 1
             else:
                 max_workers = env_workers
@@ -348,15 +348,15 @@ class TestMaxWorkersEnvironmentVariable:
         finally:
             del os.environ["DISTILL_MAX_WORKERS"]
 
-    def test_glm52_respects_env_var(self):
-        """glm5.2 model respects DISTILL_MAX_WORKERS env var."""
+    def test_glm53_respects_env_var(self):
+        """glm5.3 model respects DISTILL_MAX_WORKERS env var."""
         os.environ["DISTILL_MAX_WORKERS"] = "7"
 
         try:
             env_workers = int(os.environ.get("DISTILL_MAX_WORKERS", 3))
-            model = "glm5.2"
+            model = "glm5.3"
 
-            if model and "glm5.2" not in model.lower():
+            if model and "glm5.3" not in model.lower():
                 max_workers = 1
             else:
                 max_workers = env_workers

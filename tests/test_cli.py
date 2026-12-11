@@ -19,7 +19,7 @@ def _run_stage_distill(tmp_path, **kwargs):
 
 def test_stage_distill_passes_distill_mode(tmp_path):
     """--distill-mode value must reach distill_skill (regression: TypeError)."""
-    mock_distill = _run_stage_distill(tmp_path, model="glm5.2", distill_mode="two-stage")
+    mock_distill = _run_stage_distill(tmp_path, model="glm5.3", distill_mode="two-stage")
     assert mock_distill.call_count == 1
     assert mock_distill.call_args.kwargs["distill_mode"] == "two-stage"
 
@@ -46,7 +46,7 @@ def test_stage_profiles_output(capsys):
         captured = capsys.readouterr()
         assert "Known profiles:" in captured.out
         assert "gpt-oss-120b" in captured.out
-        assert "glm5.2" in captured.out
+        assert "glm5.3" in captured.out
         assert "Active model:" in captured.out
         assert "Resolved profile" in captured.out
         assert "timeout=999s" in captured.out, "Env override should be visible in resolved profile"

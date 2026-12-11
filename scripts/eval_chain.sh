@@ -11,20 +11,20 @@ echo "=== Chain started $(date) ===" | tee "$LOG"
 
 # Stage 1a: diagonal (model with own skill)
 echo "=== Stage 1a: diagonal skill arm ===" | tee -a "$LOG"
-python3 -B scripts/run_eval.py --repetitions 1 --codebase --judge-model glm5.2 2>&1 | tee -a "$LOG"
+python3 -B scripts/run_eval.py --repetitions 1 --codebase --judge-model glm5.3 2>&1 | tee -a "$LOG"
 
 # Stage 1b: baseline (model without skill)
 echo "=== Stage 1b: baseline arm ===" | tee -a "$LOG"
-python3 -B scripts/run_eval.py --baseline --repetitions 1 --codebase --judge-model glm5.2 2>&1 | tee -a "$LOG"
+python3 -B scripts/run_eval.py --baseline --repetitions 1 --codebase --judge-model glm5.3 2>&1 | tee -a "$LOG"
 
 # Stage 2: cross (off-diagonal model×skill pairs)
 echo "=== Stage 2: cross arm ===" | tee -a "$LOG"
-python3 -B scripts/run_eval.py --cross --repetitions 1 --codebase --judge-model glm5.2 2>&1 | tee -a "$LOG"
+python3 -B scripts/run_eval.py --cross --repetitions 1 --codebase --judge-model glm5.3 2>&1 | tee -a "$LOG"
 
 # Stage 3: stamp judge model
 echo "=== Stage 3: stamp judge model ===" | tee -a "$LOG"
-python3 -B scripts/run_eval.py --stamp-judge-model glm5.2 2>&1 | tee -a "$LOG"
-python3 -B scripts/run_eval.py --stamp-judge-model glm5.2 --cross 2>&1 | tee -a "$LOG"
+python3 -B scripts/run_eval.py --stamp-judge-model glm5.3 2>&1 | tee -a "$LOG"
+python3 -B scripts/run_eval.py --stamp-judge-model glm5.3 --cross 2>&1 | tee -a "$LOG"
 
 # Guard: verify record count before publishing (codebase mode: 6 models x 7 skills = 42)
 TOTAL=$(wc -l < data/eval_results_codebase.jsonl 2>/dev/null || echo 0)

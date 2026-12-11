@@ -9,7 +9,7 @@ judge prompt, and writes results to data/eval_results.jsonl.
 Usage:
   python3 scripts/run_eval.py                    # run all models with judge
   python3 scripts/run_eval.py --no-judge         # offline mode, zero scores
-  python3 scripts/run_eval.py --models glm5.2    # run single model
+  python3 scripts/run_eval.py --models glm5.3    # run single model
   python3 scripts/run_eval.py --force            # regenerate all results
   python3 scripts/run_eval.py --baseline         # run baseline (no skill)
   python3 scripts/run_eval.py --repetitions 3    # run each diff 3 times
@@ -26,12 +26,9 @@ import urllib.request
 from pathlib import Path
 
 # Import project config
-_SRC = Path(__file__).resolve().parent.parent / "src"
-if str(_SRC) not in sys.path:
-    sys.path.insert(0, str(_SRC))
-
-# Import call_llm and _WallClockTimeout from llm_review (import-safe: no module-level side effects)
-from torvalds_skill import config as project_config  # noqa: E402
+from torvalds_skill import (
+    config as project_config,  # noqa: E402 (import-safe: no module-level side effects)
+)
 from torvalds_skill.matching import match_finding_to_bug  # noqa: E402
 from torvalds_skill.profiles import get_profile  # noqa: E402
 from torvalds_skill.report.llm_review import _WallClockTimeout, call_llm  # noqa: E402
@@ -806,7 +803,7 @@ def _stamp_judge_model(results_path: Path, judge_model: str | None) -> None:
     """
     if not judge_model:
         print(
-            "error: --stamp-judge-model requires the judge name (e.g. --stamp-judge-model glm5.2)",
+            "error: --stamp-judge-model requires the judge name (e.g. --stamp-judge-model glm5.3)",
             file=sys.stderr,
         )
         sys.exit(2)
@@ -1014,7 +1011,7 @@ def main():
 Examples:
   python3 scripts/run_eval.py                    # run all models with judge
   python3 scripts/run_eval.py --no-judge         # offline mode, zero scores
-  python3 scripts/run_eval.py --models glm5.2    # run single model
+  python3 scripts/run_eval.py --models glm5.3    # run single model
   python3 scripts/run_eval.py --force            # regenerate all results
   python3 scripts/run_eval.py --cross            # run off-diagonal skill×model pairs
   python3 scripts/run_eval.py --status           # show completion status
@@ -1024,7 +1021,7 @@ Examples:
         "--models",
         type=str,
         default=None,
-        help="Comma-separated subset of models to run (e.g., --models glm5.2). Default: all models.",
+        help="Comma-separated subset of models to run (e.g., --models glm5.3). Default: all models.",
     )
     parser.add_argument(
         "--skills",

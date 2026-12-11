@@ -51,11 +51,11 @@ python3 -m torvalds_skill distill       # generate SKILL.md (loads calibration.j
 python3 -m torvalds_skill soul          # generate soul.md
 
 # Generate a variant skill with a different model (per-model subfolders; see src/torvalds_skill/skill_paths.py)
-python3 -m torvalds_skill distill --model glm5.2 --out linus-torvalds-skill/glm5.2/skill.md
+python3 -m torvalds_skill distill --model glm5.3 --out linus-torvalds-skill/glm5.3/skill.md
 python3 -m torvalds_skill distill --model mistral-small-4-119b --out linus-torvalds-skill/mistral/skill.md
 
 # Generate a variant soul with a different model
-python3 -m torvalds_skill soul --model glm5.2 --out soul/glm5.2/soul.md
+python3 -m torvalds_skill soul --model glm5.3 --out soul/glm5.3/soul.md
 python3 -m torvalds_skill soul --model mistral-small-4-119b --out soul/mistral/soul.md
 
 # Verify quality
@@ -319,7 +319,7 @@ Six variants generated from the same `patterns.json` + `calibration.json`, one p
 
 ```bash
 # Generate a variant (per-model subfolders; see src/torvalds_skill/skill_paths.py)
-python -m torvalds_skill distill --model glm5.2 --out linus-torvalds-skill/glm5.2/skill.md
+python -m torvalds_skill distill --model glm5.3 --out linus-torvalds-skill/glm5.3/skill.md
 ```
 
 ## Soul generation (`soul.py`)
@@ -332,7 +332,7 @@ Six variants generated from the same `patterns.json`. See [docs/models.md](model
 
 ```bash
 python -m torvalds_skill soul
-python -m torvalds_skill soul --model glm5.2 --out soul/glm5.2/soul.md
+python -m torvalds_skill soul --model glm5.3 --out soul/glm5.3/soul.md
 python -m torvalds_skill soul --model mistral-small-4-119b --out soul/mistral/soul.md
 ```
 
@@ -414,7 +414,7 @@ python3 scripts/run_eval.py --baseline
 python3 scripts/run_eval.py --status
 
 # Limit to specific models/skills
-python3 scripts/run_eval.py --cross --models glm5.2 --skills glm5.3,mistral-small-4-119b
+python3 scripts/run_eval.py --cross --models glm5.3 --skills mistral-small-4-119b,deepseek-v4.1-flash
 ```
 
 | Flag | Effect |
@@ -462,7 +462,7 @@ A second, smaller check next to the SmallChat evaluation. Four short Python patc
 
 1. `make_prompt` gives the reviewer the contract, the original file and the patch; the skill arm adds the skill text
 2. The answer comes from `torvalds_skill.report.llm_review.call_llm`, one cell at a time on the main thread
-3. A judge model (`glm5.2` by default, `--judge-model`) grades the answer against the key: `full`, `partial` or `miss` on a defective case, `clean` or `false_positive` on the control, plus a count of false positives
+3. A judge model (`glm5.3` by default, `--judge-model`) grades the answer against the key: `full`, `partial` or `miss` on a defective case, `clean` or `false_positive` on the control, plus a count of false positives
 4. The record is written to `data/synthetic_review/results.jsonl`, one per cell, with the SHA-256 of the prompt and of the skill text
 
 **Resume safety**
@@ -476,7 +476,7 @@ A cell is reused when its record carries the current prompt hash, a successful a
 python3 src/torvalds_skill/report/synthetic_review.py
 
 # Restrict the grid
-python3 src/torvalds_skill/report/synthetic_review.py --models glm5.2 --skills none,glm5.3
+python3 src/torvalds_skill/report/synthetic_review.py --models glm5.3 --skills none,deepseek-v4.1-flash
 
 # Judge the hand-graded reference answers and print the agreement
 python3 src/torvalds_skill/report/synthetic_review.py --check-judge
@@ -486,7 +486,7 @@ python3 src/torvalds_skill/report/synthetic_review.py --check-judge
 |---|---|
 | `--models <m1,m2>` | Restrict the reviewer models; unknown names are rejected |
 | `--skills <s1,s2>` | Restrict the skill variants; `none` is the no-skill arm |
-| `--judge-model <m>` | Judge model (default `glm5.2`); cells already graded by another judge are graded again |
+| `--judge-model <m>` | Judge model (default `glm5.3`); cells already graded by another judge are graded again |
 | `--out <path>` | Results file (default `data/synthetic_review/results.jsonl`) |
 | `--check-judge` | Grade the 48 reference answers and print a hand-grade-by-judge-grade table and the disagreements (48 judge calls) |
 | `--backend codex` | Drive the Codex CLI instead of the API (see below) |
@@ -538,7 +538,7 @@ flowchart TD
 CLI flags override env vars:
 
 ```bash
-python -m torvalds_skill distill --model glm5.2 --out custom.md
+python -m torvalds_skill distill --model glm5.3 --out custom.md
 python -m torvalds_skill soul --model mistral-small-4-119b --out soul/mistral/soul.md
 ```
 

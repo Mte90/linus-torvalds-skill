@@ -31,16 +31,16 @@ class TestModelProfile:
     def test_known_profiles_exist(self):
         """All known models should have profiles."""
         assert "gpt-oss-120b" in KNOWN_PROFILES
-        assert "glm5.2" in KNOWN_PROFILES
+        assert "glm5.3" in KNOWN_PROFILES
         assert "mistral-small-4-119b" in KNOWN_PROFILES
 
 
 class TestGetProfile:
     """Tests for get_profile function."""
 
-    def test_get_glm52_profile(self):
-        """GLM5.2 profile should have reasoning=True and longer timeouts."""
-        profile = get_profile("glm5.2")
+    def test_get_glm53_profile(self):
+        """GLM5.3 profile should have reasoning=True and longer timeouts."""
+        profile = get_profile("glm5.3")
         assert profile.reasoning is True
         assert profile.slow is True
         assert profile.distill_mode == "single"
@@ -168,17 +168,16 @@ slow = false
 
     def test_review_max_tokens_env_override(self):
         """Environment variable should set review_max_tokens."""
-        # Note: dots in model name are NOT replaced (only dashes), so GLM5.2 -> GLM5.2
-        os.environ["LLM_PROFILE_GLM5.2__REVIEW_MAX_TOKENS"] = "32000"
+        os.environ["LLM_PROFILE_MISTRAL_SMALL_4_119B__REVIEW_MAX_TOKENS"] = "16000"
         try:
-            profile = get_profile("glm5.2")
-            assert profile.review_max_tokens == 32000
+            profile = get_profile("mistral-small-4-119b")
+            assert profile.review_max_tokens == 16000
         finally:
-            del os.environ["LLM_PROFILE_GLM5.2__REVIEW_MAX_TOKENS"]
+            del os.environ["LLM_PROFILE_MISTRAL_SMALL_4_119B__REVIEW_MAX_TOKENS"]
 
     def test_severity_bias_removed(self):
         """severity_bias field should not exist in ModelProfile."""
-        profile = get_profile("glm5.2")
+        profile = get_profile("mistral-small-4-119b")
         assert not hasattr(profile, "severity_bias"), "severity_bias field should be removed"
 
     def test_unknown_model_defaults(self):

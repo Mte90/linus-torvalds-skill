@@ -19,6 +19,7 @@ from typing import Any
 from . import config
 from .cache import cache_get, cache_set
 from .distill_prompts import DISTILL_SYSTEM_PROMPT
+from .llm_stream import apply_thinking_keys, consume_sse_stream
 
 # Thread-safe in-memory cache with LRU eviction
 _cache_lock = threading.Lock()
@@ -368,13 +369,7 @@ def _call_llm(
         # Thinking defaults on; can be disabled per-model via profile.
         # reasoning_effort caps the reasoning phase for models where thinking
         # would otherwise exhaust the token budget (Mistral).
-        use_thinking = getattr(call_profile, "enable_thinking", True)
-        reasoning_effort = getattr(call_profile, "reasoning_effort", None)
-        if reasoning_effort:
-            payload["reasoning_effort"] = reasoning_effort
-        else:
-            payload["chat_template_kwargs"] = {"enable_thinking": use_thinking}
-            payload["enable_thinking"] = use_thinking
+        apply_thinking_keys(payload, call_profile)
         if is_reasoning:
             payload["max_tokens"] = call_profile.review_max_tokens or call_profile.max_tokens
         # Caller can override max_tokens (e.g., soul generation needs more
@@ -411,8 +406,6 @@ def _call_llm(
 
                 conn = _get_connection(host)
 
-                content_parts = []
-                reasoning_parts = []
                 with _WallClockTimeout(wall_clock):
                     # Send request using the pooled connection
                     conn.request("POST", path, body=body, headers=config.headers())
@@ -431,22 +424,7 @@ def _call_llm(
                     # thinking phase. Keep it SEPARATE from content: mixing it in
                     # prepends the entire chain-of-thought to the answer. It is
                     # used only as salvage when no content was produced at all.
-                    for raw in resp:
-                        line = raw.decode("utf-8").strip()
-                        if not line or not line.startswith("data: "):
-                            continue
-                        data_str = line[6:]
-                        if data_str == "[DONE]":
-                            break
-                        chunk = json.loads(data_str)
-                        delta = chunk.get("choices", [{}])[0].get("delta", {})
-                        text = delta.get("content")
-                        if text:
-                            content_parts.append(text)
-                        else:
-                            reasoning = delta.get("reasoning_content")
-                            if reasoning:
-                                reasoning_parts.append(reasoning)
+                    content_parts, reasoning_parts, _ = consume_sse_stream(resp)
 
                     resp.close()
 

@@ -389,6 +389,91 @@ def rebalance_severities(
     return result, delta_report
 
 
+def check_theme_purity(skill_markdown: str) -> list[str]:
+    """Check for themes whose triggers mix reject with nitpick severity.
+
+    Parses theme/trigger blocks and returns messages for themes where
+    triggers within the same theme have a mix of reject and nitpick severity.
+    This helps identify post-hoc issues where the LLM mixed severity levels
+    within a semantic theme.
+
+    Args:
+        skill_markdown: The skill markdown text to check.
+
+    Returns:
+        A list of messages, one per theme whose triggers mix reject with nitpick.
+        Each message names the mixed theme.
+    """
+    messages = []
+    lines = skill_markdown.splitlines()
+
+    # Track triggers within each theme
+    # Key: theme name, Value: list of severities
+    theme_triggers: dict[str, list[str]] = {}
+    current_theme = None
+
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+
+        # Look for Theme: headings (#### or ### Theme: Name)
+        theme_match = re.match(r"^(#{3,4}\s+Theme:\s*.+)$", line, re.IGNORECASE)
+        if theme_match:
+            # Save previous theme if exists
+            if current_theme is not None:
+                theme_triggers[current_theme] = theme_triggers.get(current_theme, [])
+
+            # Start new theme
+            current_theme = theme_match.group(1).strip()
+            theme_triggers[current_theme] = []
+            i += 1
+            continue
+
+        # Look for trigger bullets (- **Trigger**)
+        trigger_match = re.match(r"^-\s*\*\*Trigger\*\*:\s*(.+)$", line)
+        if trigger_match:
+            # Look for severity in the next few lines (may have leading spaces)
+            severity = None
+            j = i + 1
+            while j < len(lines) and j < i + 10:
+                sev_line = lines[j]
+                sev_match = re.match(r"^\s*-\s*\*\*Severity\*\*:\s*(.+)$", sev_line)
+                if sev_match:
+                    sev_val = sev_match.group(1).strip().lower()
+                    severity = _SEVERITY_ALIASES.get(sev_val, sev_val)
+                    break
+                j += 1
+
+            if severity and current_theme is not None:
+                theme_triggers[current_theme].append(severity)
+            i += 1
+            continue
+
+        # Look for ### headings (end of theme section)
+        if re.match(r"^(###\s+[A-Za-z])", line):
+            # Save previous theme if exists
+            if current_theme is not None:
+                theme_triggers[current_theme] = theme_triggers.get(current_theme, [])
+            current_theme = None
+
+        i += 1
+
+    # Don't forget the last theme
+    if current_theme is not None:
+        theme_triggers[current_theme] = theme_triggers.get(current_theme, [])
+
+    # Check each theme for mixed reject/nitpick
+    for theme_name, severities in theme_triggers.items():
+        if severities:  # Only check themes with actual triggers
+            has_reject = any(sev == "reject" for sev in severities)
+            has_nitpick = any(sev == "nitpick" for sev in severities)
+
+            if has_reject and has_nitpick:
+                messages.append(f"Theme '{theme_name}' mixes reject and nitpick severity triggers.")
+
+    return messages
+
+
 def _fix_target_rounding(target: dict[str, int], total: int, sevs: list[str]) -> None:
     """Adjust target counts in-place so they sum to *total*."""
     while sum(target.values()) < total:

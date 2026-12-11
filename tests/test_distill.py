@@ -845,7 +845,7 @@ class TestSelfFallbackRemoval:
     """Tests for self-fallback removal in _call_llm()."""
 
     def test_glm52_excluded_from_fallback_when_primary(self):
-        """When primary model is glm5.2, it should not be in the fallback chain."""
+        """When primary model is glm5.3, it should not be in the fallback chain."""
         from torvalds_skill import config, distill_llm
 
         # Mock connection to avoid actual network call
@@ -1372,7 +1372,13 @@ class TestSeverityWeightedSampling:
     def test_default_weights_loaded_when_no_calibration(self):
         """Default weights should be used when calibration.json is missing."""
         weights = _load_severity_weights(None)
-        assert weights == {"reject": 3.0, "request-changes": 2.0, "nitpick": 1.0}
+        assert weights == {
+            "reject": 3.0,
+            "request-changes": 2.0,
+            "nitpick": 1.0,
+            "approve": 1.0,
+            "discussion": 1.0,
+        }
 
     def test_weights_loaded_from_calibration_json(self, tmp_path):
         """Custom weights should be loaded from calibration.json."""

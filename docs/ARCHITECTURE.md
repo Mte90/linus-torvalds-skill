@@ -34,7 +34,6 @@ The soul file (`soul/*.md`) is **NOT** part of the review pipeline. It was remov
 | Model | max_tokens | review_max_tokens | prompt_budget_chars | Reasoning |
 |-------|-----------|-------------------|---------------------|-----------|
 | gpt-oss-120b | 16000 | (default) | 30000 | Yes |
-| glm5.2 | 16000 | 32000 | 30000 | Yes |
 | glm5.3 | 16000 | 32000 | 25000 | Yes |
 | deepseek-v4.1-flash | 16000 | 32000 | 50000 | Yes |
 | mistral-small-4-119b | 16000 | 16000 | 30000 | Yes (`reasoning_effort="low"`) |

@@ -15,11 +15,18 @@ import json
 import random
 import sys
 from collections import defaultdict
+from datetime import datetime
 from pathlib import Path
 
 from .models import CATEGORIES
 
 SAMPLES_PER_CATEGORY = 25
+
+# Recency weighting for sampling: patterns from more recent years weigh more.
+# The weight halves every RECENCY_HALF_LIFE_YEARS from the newest date in the input.
+# Interview patterns (null date) get the median weight to balance against email patterns.
+# This ensures recent patterns don't dominate but still have influence over older ones.
+RECENCY_HALF_LIFE_YEARS = 10.0
 
 INTERVIEW_SEVERITY_MAP = {
     "critical": "reject",
@@ -84,15 +91,36 @@ def _load_interview_moves(moves_path: Path) -> list[dict]:
     return moves
 
 
+def _compute_recency_weight(email_date: str | None, newest_date: datetime) -> float:
+    """Compute recency weight for a pattern.
+
+    Weight = 2^(-(newest - email_date) / half_life), where newest is the
+    latest date in the input corpus. Interview patterns (null date) get
+    the median weight to balance against email patterns.
+    """
+    if email_date is None:
+        # Interview patterns get median weight (0.5) to balance against email
+        return 0.5
+
+    try:
+        date_val = datetime.strptime(email_date, "%Y-%m-%d")
+        years_diff = (newest_date - date_val).days / 365.25
+        return float(2.0 ** (-years_diff / RECENCY_HALF_LIFE_YEARS))
+    except ValueError:
+        # Invalid date format, use median weight
+        return 0.5
+
+
 def _stratified_sample_diverse(
     moves_by_cat_sev: dict[tuple[str, str], list[dict]],
     target_per_category: int,
     rng: random.Random,
 ) -> list[dict]:
-    """Sample target_per_category moves per category with source diversity.
+    """Sample target_per_category moves per category with source diversity and recency weighting.
 
     For each category, distribute sampling across severities and ensure
     both email and interview sources are represented when possible.
+    Patterns from more recent years weigh more when sampling within a category.
     """
     all_sampled = []
 
@@ -106,6 +134,22 @@ def _stratified_sample_diverse(
 
         if not cat_moves:
             continue
+
+        # Find the newest date for recency weighting
+        newest_date = None
+        for m in cat_moves:
+            email_date = m.get("email_date")
+            if email_date:
+                try:
+                    date_val = datetime.strptime(email_date, "%Y-%m-%d")
+                    if newest_date is None or date_val > newest_date:
+                        newest_date = date_val
+                except ValueError:
+                    pass
+
+        # If no dates found, all patterns get equal weight
+        if newest_date is None:
+            newest_date = datetime.now()
 
         # Group by source for diversity
         by_source = defaultdict(list)
@@ -128,15 +172,29 @@ def _stratified_sample_diverse(
             )
             source_samples = {"interview": interview_target, "email": email_target}
 
-        # Sample from each source
+        # Sample from each source with recency weighting
         cat_sampled = []
         for source, target in source_samples.items():
             available = by_source.get(source, [])
+
             if target >= len(available):
                 cat_sampled.extend(available)
             else:
-                rng.shuffle(available)
-                cat_sampled.extend(available[:target])
+                # Apply recency weighting within the source bucket
+                # Compute weights for all available items
+                weights = []
+                for m in available:
+                    email_date = m.get("email_date")
+                    weight = _compute_recency_weight(email_date, newest_date)
+                    weights.append((m, weight))
+
+                # Sort by weight descending (most recent first)
+                weights.sort(key=lambda x: -x[1])
+
+                # Take top items by weight, then shuffle for diversity
+                top_by_weight = weights[:target]
+                rng.shuffle(top_by_weight)
+                cat_sampled.extend([item for item, _ in top_by_weight])
 
         # If under-sampled, fill from any source
         if len(cat_sampled) < target_per_category:

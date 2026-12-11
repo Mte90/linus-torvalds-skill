@@ -30,7 +30,7 @@ def test_title_similarity_nick():
     assert similarity >= 0.30, f"Expected >= 0.30, got {similarity:.2f}"
 
 
-def test_compare_skill_vs_baseline_glm52_scenario():
+def test_compare_skill_vs_baseline_mistral_scenario():
     """
     Regression test for GLM5.2 scenario:
     - Skill criticals: 5 findings (nick, acceptClient, fd bounds, SIGPIPE, snprintf)
@@ -56,7 +56,7 @@ def test_compare_skill_vs_baseline_glm52_scenario():
         Finding("CRITICAL", "No SIGPIPE handling", "smallchat-server.c:288"),
     ]
 
-    result = compare_skill_vs_baseline(skill_findings, baseline_findings, "glm5.2")
+    result = compare_skill_vs_baseline(skill_findings, baseline_findings, "mistral-small-4-119b")
 
     # Assert critical_overlap == 4 (NOT 0)
     assert result["critical_overlap"] == 4, (
@@ -860,7 +860,7 @@ print(generate_markdown(**data))
         ],
         capture_output=True,
         text=True,
-        cwd="/home/archimede/Desktop/projects/torvalds-skill",
+        cwd=Path(__file__).parent.parent.as_posix(),
     )
 
     rendered = result.stdout
@@ -901,7 +901,7 @@ print(generate_markdown(**data))
         ],
         capture_output=True,
         text=True,
-        cwd="/home/archimede/Desktop/projects/torvalds-skill",
+        cwd=Path(__file__).parent.parent.as_posix(),
     )
 
     assert "## Evidence" not in result.stdout, "Found empty Evidence heading"
@@ -939,7 +939,7 @@ print(generate_markdown(**data))
         ],
         capture_output=True,
         text=True,
-        cwd="/home/archimede/Desktop/projects/torvalds-skill",
+        cwd=Path(__file__).parent.parent.as_posix(),
     )
 
     lines = result.stdout.split("\n")
@@ -1001,7 +1001,7 @@ print(generate_markdown(**data))
         ],
         capture_output=True,
         text=True,
-        cwd="/home/archimede/Desktop/projects/torvalds-skill",
+        cwd=Path(__file__).parent.parent.as_posix(),
     )
 
     assert "see `report/comparison.md`" not in result.stdout, "Found self-reference"
@@ -1039,7 +1039,7 @@ print(generate_markdown(**data))
         ],
         capture_output=True,
         text=True,
-        cwd="/home/archimede/Desktop/projects/torvalds-skill",
+        cwd=Path(__file__).parent.parent.as_posix(),
     )
 
     lines = result.stdout.split("\n")

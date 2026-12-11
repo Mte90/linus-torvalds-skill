@@ -7,7 +7,7 @@ review records. Strips quoted email content, builds parse prompts, calls the LLM
 JSON findings to output.
 
 Usage:
-    python3 scripts/parse_torvalds_review.py [--input data/heldout_reviews.jsonl] [--output data/heldout_findings.jsonl] [--model glm5.2]
+    python3 scripts/parse_torvalds_review.py [--input data/heldout_reviews.jsonl] [--output data/heldout_findings.jsonl] [--model glm5.3]
 """
 
 from __future__ import annotations
@@ -17,10 +17,6 @@ import json
 import re
 import sys
 from pathlib import Path
-
-# Add project paths for imports
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
-
 from typing import Any
 
 
@@ -218,8 +214,8 @@ def main() -> None:
     )
     parser.add_argument(
         "--model",
-        default="glm5.2",
-        help="LLM model to use (default: glm5.2)",
+        default="glm5.3",
+        help="LLM model to use (default: glm5.3)",
     )
     args = parser.parse_args()
 
