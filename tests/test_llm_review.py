@@ -178,7 +178,7 @@ OK. This is minor.
     llm_review._validate_review_format(non_review)
 
 
-def test_reasoning_only_response_raises(monkeypatch):
+def test_reasoning_only_response_raises(isolated_review_cache, monkeypatch):
     """call_llm must raise RuntimeError on reasoning-only response (no content)."""
     monkeypatch.setattr(llm_review.project_config, "API_KEY", "sk-test")
 
@@ -194,7 +194,7 @@ def test_reasoning_only_response_raises(monkeypatch):
         llm_review.call_llm("mistral-small-4-119b", "review this", timeout=60)
 
 
-def test_thinking_enabled_by_default_in_payload(monkeypatch):
+def test_thinking_enabled_by_default_in_payload(isolated_review_cache, monkeypatch):
     """call_llm sends enable_thinking=True for models that don't disable it."""
     monkeypatch.setattr(llm_review.project_config, "API_KEY", "sk-test")
     seen_payloads = []
@@ -212,7 +212,7 @@ def test_thinking_enabled_by_default_in_payload(monkeypatch):
     assert "reasoning_effort" not in payload
 
 
-def test_reasoning_effort_set_for_mistral_in_payload(monkeypatch):
+def test_reasoning_effort_set_for_mistral_in_payload(isolated_review_cache, monkeypatch):
     """call_llm sends reasoning_effort='low' for Mistral without explicit enable_thinking.
 
     reasoning_effort implies enable_thinking=true per vLLM; sending the explicit
