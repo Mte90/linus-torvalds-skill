@@ -31,7 +31,7 @@ from torvalds_skill.report.llm_review import call_llm  # noqa: E402
 from torvalds_skill.skill_paths import skill_path as _skill_path  # noqa: E402
 
 HELDOUT_REVIEWS = _ROOT / "data" / "heldout_reviews.jsonl"
-OUTPUT_PATH = _ROOT / "data" / "blind_eval_results.jsonl"
+DEFAULT_RESULTS_PATH = _ROOT / "data" / "blind_eval_results.jsonl"
 
 MODELS: dict[str, Path] = {
     model: _skill_path(model)
@@ -118,15 +118,15 @@ def build_baseline_prompt(patch_diff: str, patch_files: str, patch_subject: str)
 # ---------------------------------------------------------------------------
 
 
-def load_completed_keys() -> set[tuple[str, str, str]]:
+def load_completed_keys(results_path: Path) -> set[tuple[str, str, str]]:
     """Return set of (patch_message_id, model, arm) already successfully completed.
 
     Error records are NOT counted as completed so they get retried on resume.
     """
     keys: set[tuple[str, str, str]] = set()
-    if not OUTPUT_PATH.exists():
+    if not results_path.exists():
         return keys
-    with open(OUTPUT_PATH) as f:
+    with open(results_path) as f:
         for line in f:
             line = line.strip()
             if not line:
@@ -144,9 +144,9 @@ def load_completed_keys() -> set[tuple[str, str, str]]:
     return keys
 
 
-def append_result(record: dict) -> None:
-    """Append a result record to the output file (JSONL)."""
-    with open(OUTPUT_PATH, "a") as f:
+def append_result(record: dict, results_path: Path) -> None:
+    """Append a result record to the results file (JSONL)."""
+    with open(results_path, "a") as f:
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
         f.flush()
 
@@ -204,7 +204,15 @@ def main() -> None:
     )
     parser.add_argument("--skill-only", action="store_true", help="Skip baseline arm")
     parser.add_argument("--baseline-only", action="store_true", help="Skip skill arm")
+    parser.add_argument(
+        "--out",
+        type=str,
+        default=None,
+        help="Results file (default: data/blind_eval_results.jsonl)",
+    )
     args = parser.parse_args()
+
+    results_path = Path(args.out) if args.out else DEFAULT_RESULTS_PATH
 
     if args.skill_only and args.baseline_only:
         print("error: --skill-only and --baseline-only are mutually exclusive", file=sys.stderr)
@@ -241,7 +249,7 @@ def main() -> None:
     total = len(patches) * len(model_list) * len(arms)
     print(f"Total reviews: {total}", file=sys.stderr)
 
-    completed_keys = load_completed_keys()
+    completed_keys = load_completed_keys(results_path)
     print(f"Already completed: {len(completed_keys)}", file=sys.stderr)
 
     done = 0
@@ -294,7 +302,7 @@ def main() -> None:
                     "elapsed_seconds": round(elapsed, 1),
                     "timestamp": time.strftime("%Y-%m-%dT%H:%M:%S"),
                 }
-                append_result(record)
+                append_result(record, results_path)
                 completed_keys.add(key)
                 done += 1
                 status = "OK" if result["error"] is None else f"ERR: {result['error']}"
