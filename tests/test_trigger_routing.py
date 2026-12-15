@@ -15,13 +15,14 @@ from torvalds_skill.report.trigger_patterns import detect_style, extract_trigger
 from torvalds_skill.skill_paths import skill_path
 
 # variant file -> (expected style, min triggers, max General allowed)
-# qwen uses ### Tier N: headings (model non-compliance fallback);
-# detect_style routes it to the tier extractor, not glm.
+# qwen produced ### Tier N: headings in earlier generations (routed to the
+# tier extractor); the 2026-12 regeneration uses the glm heading shape, so
+# it now routes to the glm extractor like the other variants.
 EXPECTED = {
     "gpt-oss": ("glm", 30, 5),
     "glm": ("glm", 40, 2),
     "mistral": ("glm", 30, 0),
-    "qwen": ("tier", 30, 0),
+    "qwen": ("glm", 30, 0),
 }
 
 
