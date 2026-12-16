@@ -162,16 +162,29 @@ def run_review(
     patch_id: str,
     arm: str,
 ) -> dict:
-    """Call the LLM and return a result record. Retries once on reasoning-only."""
+    """Call the LLM and return a result record.
+
+    A reasoning-only failure (the model spent the whole token budget
+    reasoning and wrote no content) is retried with an escalating token
+    budget, the same salvage the distillation caller uses: the retry needs
+    more room, not another identical attempt. Other errors keep the
+    historical two-attempt behavior.
+
+    Attempts are capped at 900s: successful cells finish in minutes, so the
+    cap only shortens attempts that are already doomed and lets the budget
+    escalation happen sooner.
+    """
     profile = get_profile(model)
-    timeout = getattr(profile, "review_timeout", 600)
+    timeout = min(getattr(profile, "review_timeout", 600), 900)
+    base_max_tokens = getattr(profile, "review_max_tokens", None) or profile.max_tokens
 
     response = None
     error = None
+    max_tokens = None  # None = the caller's default budget
 
-    for attempt in range(2):
+    for attempt in range(3):
         try:
-            response = call_llm(model, prompt, timeout=timeout)
+            response = call_llm(model, prompt, timeout=timeout, max_tokens=max_tokens)
             if response.strip():
                 break
             print(
@@ -186,6 +199,16 @@ def run_review(
                 file=sys.stderr,
             )
             response = None
+
+        if error == "reasoning_only_response" and attempt < 2:
+            factor = 1.5 if max_tokens is None else 2.0
+            max_tokens = min(int(base_max_tokens * factor), 65536)
+            print(
+                f"  retrying with max_tokens={max_tokens} (budget escalation)",
+                file=sys.stderr,
+            )
+        elif attempt >= 1:
+            break
 
     return {
         "review": response or "",
@@ -209,6 +232,13 @@ def main() -> None:
         type=str,
         default=None,
         help="Results file (default: data/blind_eval_results.jsonl)",
+    )
+    parser.add_argument(
+        "--shard",
+        type=str,
+        default=None,
+        help="Process only this shard of the patches, as 'i/n' (e.g. 0/4). "
+        "Each shard must get its own --out file; merge afterwards.",
     )
     args = parser.parse_args()
 
@@ -253,7 +283,16 @@ def main() -> None:
     print(f"Already completed: {len(completed_keys)}", file=sys.stderr)
 
     done = 0
-    for patch in patches:
+    shard_index, shard_count = None, 1
+    if args.shard:
+        shard_index, shard_count = (int(x) for x in args.shard.split("/"))
+        if not 0 <= shard_index < shard_count:
+            print(f"error: invalid shard {args.shard}", file=sys.stderr)
+            sys.exit(1)
+
+    for patch_idx, patch in enumerate(patches):
+        if patch_idx % shard_count != shard_index:
+            continue
         patch_id = patch["patch_message_id"]
         patch_subject = patch.get("patch_subject", "unknown")
         patch_diff = patch.get("patch_diff", "")
