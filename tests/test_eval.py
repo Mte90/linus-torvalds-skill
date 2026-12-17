@@ -768,7 +768,7 @@ class TestReasoningOnlyFallback:
         # 3 single-call attempts (base, x1.5, x2 budget) + 5 chunk files x 2
         # attempts each (all raise)
         assert len(calls) == 3 + len(SMALLCHAT_FILES) * 2
-        assert [c.get("max_tokens") for c in calls[:3]] == [None, 24000, 48000]
+        assert [c.get("max_tokens") for c in calls[:3]] == [None, 24000, 32000]
         assert result is None
 
     def test_reasoning_only_triggers_chunked_fallback(self, monkeypatch):
