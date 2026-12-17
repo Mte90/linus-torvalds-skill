@@ -318,7 +318,7 @@ def run_model_on_codebase(
 
     prompt = build_codebase_prompt(skill_text)
     profile = get_profile(model)
-    timeout = getattr(profile, "review_timeout", 600)
+    timeout = min(getattr(profile, "review_timeout", 600), 900)
 
     response = None
     if len(prompt) > profile.prompt_budget_chars:
@@ -330,9 +330,11 @@ def run_model_on_codebase(
         response = _run_chunked_review(model, skill_text, timeout)
     else:
         reasoning_only_failure = False
-        for attempt in range(2):
+        max_tokens = None  # None = the caller's default budget
+        err_msg = ""
+        for attempt in range(3):
             try:
-                response = call_llm(model, prompt, timeout=timeout)
+                response = call_llm(model, prompt, timeout=timeout, max_tokens=max_tokens)
                 if response.strip():
                     break
                 print(
@@ -341,7 +343,8 @@ def run_model_on_codebase(
                 )
                 response = None
             except Exception as e:
-                if str(e) == "reasoning_only_response":
+                err_msg = str(e)
+                if err_msg == "reasoning_only_response":
                     reasoning_only_failure = True
                     print(
                         f"warning: reasoning_only_response (attempt {attempt + 1})"
@@ -355,6 +358,19 @@ def run_model_on_codebase(
                         file=sys.stderr,
                     )
                 response = None
+
+            if err_msg == "reasoning_only_response" and attempt < 2:
+                # The model spent the whole budget reasoning and wrote no
+                # content; the retry needs more room, not another identical
+                # attempt (same salvage as the distillation caller).
+                base = getattr(profile, "review_max_tokens", None) or profile.max_tokens
+                factor = 1.5 if max_tokens is None else 2.0
+                max_tokens = min(int(base * factor), 65536)
+                print(
+                    f"info: retrying with max_tokens={max_tokens} (budget escalation)",
+                    file=sys.stderr,
+                )
+                err_msg = ""
 
         if response is None or not response.strip():
             if reasoning_only_failure:
