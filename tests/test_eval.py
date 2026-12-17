@@ -727,6 +727,7 @@ class TestReasoningOnlyFallback:
     def _patch_profile(self, monkeypatch):
         profile = MagicMock()
         profile.review_timeout = 60
+        profile.review_max_tokens = 16000
         profile.reasoning = True
         profile.prompt_budget_chars = 999999
         monkeypatch.setattr("scripts.run_eval.get_profile", lambda model: profile)
@@ -764,8 +765,10 @@ class TestReasoningOnlyFallback:
 
         result = run_model_on_codebase("qwen", [], no_judge=True, baseline=True)
 
-        # 2 single-call attempts + 5 chunk files × 2 attempts each (all raise)
-        assert len(calls) == 2 + len(SMALLCHAT_FILES) * 2
+        # 3 single-call attempts (base, x1.5, x2 budget) + 5 chunk files x 2
+        # attempts each (all raise)
+        assert len(calls) == 3 + len(SMALLCHAT_FILES) * 2
+        assert [c.get("max_tokens") for c in calls[:3]] == [None, 24000, 48000]
         assert result is None
 
     def test_reasoning_only_triggers_chunked_fallback(self, monkeypatch):
@@ -783,8 +786,8 @@ class TestReasoningOnlyFallback:
 
         result = run_model_on_codebase("qwen", [], no_judge=True, baseline=True)
 
-        # 2 single-call attempts (both raise) + 1 successful call per chunk file
-        assert len(calls) == 2 + len(SMALLCHAT_FILES)
+        # 3 single-call attempts (all raise) + 1 successful call per chunk file
+        assert len(calls) == 3 + len(SMALLCHAT_FILES)
         assert result is not None
         assert len(result["findings"]) == len(SMALLCHAT_FILES)
 
