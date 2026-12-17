@@ -29,6 +29,7 @@ from pathlib import Path
 from torvalds_skill import (
     config as project_config,  # noqa: E402 (import-safe: no module-level side effects)
 )
+from torvalds_skill.cache import cache_get, cache_set  # noqa: E402
 from torvalds_skill.matching import match_finding_to_bug  # noqa: E402
 from torvalds_skill.profiles import get_profile  # noqa: E402
 from torvalds_skill.report.llm_review import _WallClockTimeout, call_llm  # noqa: E402
@@ -524,7 +525,19 @@ Fix: {finding.get("fix", "no fix proposed")}
     }
 
     def _call_judge(judge_prompt: str) -> dict | None:
-        """Make a single judge API call with wall-clock timeout. Returns scores dict or None on failure."""
+        """Make a single judge API call with wall-clock timeout. Returns scores dict or None on failure.
+
+        Judge calls go through the unified cache: reruns skip findings whose
+        scores were already computed, so an interrupted cross pass resumes
+        instead of re-judging every cached review from scratch.
+        """
+        cache_params = {"temperature": payload["temperature"], "max_tokens": payload["max_tokens"]}
+        cached = cache_get("judge", judge_model, judge_prompt, cache_params)
+        if cached is not None:
+            scores = _extract_json_from_content(cached)
+            if scores is not None:
+                return scores
+
         # Get timeout from profile, capped: judge prompts are small and
         # successful calls finish in seconds-to-minutes, so the cap only
         # shortens calls that are already doomed.
@@ -542,6 +555,7 @@ Fix: {finding.get("fix", "no fix proposed")}
                     content = result.get("choices", [{}])[0].get("message", {}).get("content") or ""
                     if not content.strip():
                         return None
+                    cache_set("judge", judge_model, judge_prompt, content, cache_params)
                     return _extract_json_from_content(content)
             except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError):
                 return None
