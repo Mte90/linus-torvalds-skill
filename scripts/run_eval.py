@@ -525,8 +525,10 @@ Fix: {finding.get("fix", "no fix proposed")}
 
     def _call_judge(judge_prompt: str) -> dict | None:
         """Make a single judge API call with wall-clock timeout. Returns scores dict or None on failure."""
-        # Get timeout from profile (fallback 600)
-        timeout = getattr(profile, "review_timeout", 600)
+        # Get timeout from profile, capped: judge prompts are small and
+        # successful calls finish in seconds-to-minutes, so the cap only
+        # shortens calls that are already doomed.
+        timeout = min(getattr(profile, "review_timeout", 600), 900)
 
         with _WallClockTimeout(timeout):
             body = json.dumps(payload).encode("utf-8")
