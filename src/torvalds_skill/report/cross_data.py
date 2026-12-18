@@ -53,6 +53,36 @@ def group_results_by_pairing(results: list[dict]) -> dict[tuple[str, str], list[
     return dict(grouped)
 
 
+def latest_records(results: list[dict]) -> list[dict]:
+    """Keep only the newest record per (model, skill, rep).
+
+    Eval runners append a fresh record when a cell is redone, so the file can
+    hold several generations of the same cell. Averaging them would mix eras
+    (different judge models, different prompt versions); the newest record is
+    the live one, matching the runner's resume semantics.
+    """
+    latest_index: dict[tuple[str, str, int], int] = {}
+    for index, result in enumerate(results):
+        key = (
+            result.get("model", "unknown"),
+            result.get("skill", "none"),
+            int(result.get("rep", 0)),
+        )
+        latest_index[key] = index
+    return [
+        result
+        for index, result in enumerate(results)
+        if latest_index[
+            (
+                result.get("model", "unknown"),
+                result.get("skill", "none"),
+                int(result.get("rep", 0)),
+            )
+        ]
+        == index
+    ]
+
+
 def is_baseline_record(result: dict) -> bool:
     """Check if a result record is a baseline record (skill == "none")."""
     return result.get("skill") == "none"
@@ -98,6 +128,8 @@ def compute_cell_metrics(results: list[dict], diff_records: list[dict]) -> dict[
         "judge_mean": 0.0,
         "total_results": 0,
         "total_findings": 0,
+        "judge_scored": 0,
+        "judge_errored": 0,
         "matches_a_bug": 0,
         "unmatched": 0,
         "duplicate_findings": 0,
@@ -124,6 +156,10 @@ def compute_cell_metrics(results: list[dict], diff_records: list[dict]) -> dict[
     matches_a_bug = 0
     unmatched_findings = 0
     duplicate_findings = 0
+    # Findings whose judge scores succeeded vs failed (judge_error); the sets
+    # hold the same deduplicated identity keys as seen_findings.
+    judge_scored_keys: set[Any] = set()
+    judge_errored_keys: set[Any] = set()
     score_sums = {
         "accuracy": 0.0,
         "prioritization": 0.0,
@@ -157,6 +193,10 @@ def compute_cell_metrics(results: list[dict], diff_records: list[dict]) -> dict[
                     duplicate_findings += 1
                     break
                 seen_findings.add(finding_key)
+                if finding.get("scores", {}).get("judge_error"):
+                    judge_errored_keys.add(finding_key)
+                else:
+                    judge_scored_keys.add(finding_key)
                 # Two findings can legitimately match the same bug (adjacent lines);
                 # only the first is a hit, the rest are duplicates.
                 claim = (diff_id or "", bug_line)  # type: ignore[assignment]
@@ -183,6 +223,10 @@ def compute_cell_metrics(results: list[dict], diff_records: list[dict]) -> dict[
                 if unmatched_key not in seen_findings:
                     seen_findings.add(unmatched_key)
                     unmatched_findings += 1
+                    if finding.get("scores", {}).get("judge_error"):
+                        judge_errored_keys.add(unmatched_key)
+                    else:
+                        judge_scored_keys.add(unmatched_key)
 
     hits = sorted(matched_diff_ids)
     misses = sorted([r["id"] for r in diff_records if r.get("id") not in matched_diff_ids])
@@ -232,6 +276,8 @@ def compute_cell_metrics(results: list[dict], diff_records: list[dict]) -> dict[
         "judge_actionability": judge_actionability,
         "judge_mean": judge_mean,
         "total_findings": total_findings,
+        "judge_scored": len(judge_scored_keys),
+        "judge_errored": len(judge_errored_keys),
         "total_results": len(results),
         "reps": len({r.get("rep", 0) for r in results}),
         "hits": hits,

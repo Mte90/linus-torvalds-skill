@@ -16,6 +16,7 @@ from torvalds_skill.report.cross_data import (
     compute_cell_metrics,
     compute_marginal_means,
     group_results_by_pairing,
+    latest_records,
     rank_by_verdict,
     separate_baseline_from_skills,
 )
@@ -111,6 +112,18 @@ def main() -> None:
         diff_records = load_jsonl(args.diffs)
         all_results = diagonal_results + cross_results
 
+    # Only current reviewers get a column; records from removed reviewers
+    # (e.g. glm5.2) are history — as reviewer or as skill author. Older
+    # rewrites of a cell are dropped too: the newest record per
+    # (model, skill, rep) is the live one, so a redone cell is never averaged
+    # with its predecessor era. Baseline records keep skill "none".
+    all_results = [
+        r
+        for r in all_results
+        if r.get("model") in MODELS and (r.get("skill") == "none" or r.get("skill") in MODELS)
+    ]
+    all_results = latest_records(all_results)
+
     # Separate baseline records (skill=="none") from skill records
     baseline_results, skill_results = separate_baseline_from_skills(all_results)
 
@@ -151,9 +164,9 @@ def main() -> None:
     # Also group baseline results by model (skill="none")
     baseline_grouped = group_results_by_pairing(baseline_results)
 
-    derived_models = sorted(
-        set(m for (m, s) in grouped.keys()) | set(s for (m, s) in grouped.keys())
-    )
+    # Matrix axes are the canonical reviewer list; records whose skill was
+    # written by a removed reviewer stay in the data but off the matrix.
+    derived_models = list(MODELS)
 
     cell_data = {}
     for (model, skill), results in grouped.items():

@@ -700,7 +700,7 @@ def render_judge_detail(
         "Disable with `--no-judge`.\n"
     )
     lines.append(
-        "> **Conflict of interest**: the judge (GLM5.2) also participates in the evaluation as a reviewer, "
+        "> **Conflict of interest**: the judge (GLM5.3) also participates in the evaluation as a reviewer, "
         "so its self-scored reviews may reflect self-preference.\n\n"
     )
     lines.append(
@@ -764,7 +764,7 @@ def render_limitations(
         + ("bug.\n" if codebase_mode else "diff scenario.\n")
     )
     lines.append(
-        "- **Judge COI**: The judge (GLM5.2) also participates as a reviewer, so judge scores may reflect self-preference.\n"
+        "- **Judge COI**: The judge (GLM5.3) also participates as a reviewer, so judge scores may reflect self-preference.\n"
     )
     lines.append(provenance_limitation(eval_provenance) + "\n")
     lines.append(

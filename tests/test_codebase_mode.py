@@ -156,8 +156,8 @@ class TestCodebaseRenderEndToEnd:
                 json.dumps(
                     {
                         "diff_id": "SMALLCHAT",
-                        "model": "glm5.2",
-                        "skill": "glm5.2",
+                        "model": "glm5.3",
+                        "skill": "glm5.3",
                         "expected": "findings",
                         "findings": [
                             {
@@ -209,7 +209,7 @@ class TestCodebaseRenderEndToEnd:
         assert result.returncode == 0, f"render failed: {result.stderr}"
         assert out.exists()
         content = out.read_text()
-        assert "glm5.2" in content
+        assert "glm5.3" in content
 
     def test_consensus_detail_lists_bug_ids_and_finders(self, tmp_path: Path):
         """Consensus Analysis includes a detailed per-bug table with file, severity, finder."""
@@ -236,11 +236,11 @@ class TestCodebaseRenderEndToEnd:
             for b in bugs:
                 f.write(json.dumps(b) + "\n")
 
-        # glm5.2 finds SC-1, qwen3.8-27b finds SC-2 → both are sole discoveries
+        # glm5.3 finds SC-1, qwen3.8-27b finds SC-2 → both are sole discoveries
         results_path = tmp_path / "eval_results_codebase.jsonl"
         with open(results_path, "w") as f:
-            for model in ("glm5.2", "qwen3.8-27b"):
-                diff_id = "SC-1" if model == "glm5.2" else "SC-2"
+            for model in ("glm5.3", "qwen3.8-27b"):
+                diff_id = "SC-1" if model == "glm5.3" else "SC-2"
                 f.write(
                     json.dumps(
                         {

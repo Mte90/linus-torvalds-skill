@@ -582,7 +582,9 @@ def render_judge_matrix(
     lines.append(
         "Rows = skill applied, columns = reviewer model. Judge scores only (J, 0–2 scale). "
         "The highest J in the matrix is shown in **bold** with a ★. "
-        "Note: J does not affect DS.\n"
+        "Note: J does not affect DS. `(n/m)` = findings scored by the judge / findings "
+        "reported for that pairing; a low n/m means judge calls failed and those "
+        "findings count as 0 in J.\n"
     )
 
     # Best J across all cells
@@ -608,7 +610,11 @@ def render_judge_matrix(
             metrics = cell_data.get((model, skill))
             if metrics and metrics["total_results"] > 0:
                 j = metrics.get("judge_mean", 0.0)
-                j_str = f"J={j:.1f}/2"
+                scored = metrics.get("judge_scored", 0)
+                errored = metrics.get("judge_errored", 0)
+                total = scored + errored
+                coverage = f" ({scored}/{total})" if total > 0 else ""
+                j_str = f"J={j:.1f}/2{coverage}"
                 native_marker = " *(native)*" if model == skill else ""
                 is_best = best_j_value >= 0 and abs(j - best_j_value) < 1e-9
                 cell_text = f"{j_str}{native_marker}"
@@ -625,7 +631,10 @@ def render_judge_matrix(
         for model in all_models:
             metrics = baseline_cell_data.get(model)
             if metrics and metrics["total_results"] > 0:
-                j_str = f"J={metrics.get('judge_mean', 0):.1f}/2"
+                scored = metrics.get("judge_scored", 0)
+                errored = metrics.get("judge_errored", 0)
+                coverage = f" ({scored}/{scored + errored})" if scored + errored > 0 else ""
+                j_str = f"J={metrics.get('judge_mean', 0):.1f}/2{coverage}"
                 row += f" {j_str} |"
             else:
                 row += " — |"
@@ -642,7 +651,7 @@ def render_matrix_footnotes(
     """Render the DS/J footnote and the unlocatable-findings note."""
     lines: list[str] = []
     lines.append(
-        "*DS = Detection Score (precision-weighted recall). J = Judge Score (0–3 quality rating by GLM5.2). "
+        "*DS = Detection Score (precision-weighted recall). J = Judge Score (0–2 quality rating by GLM5.3). "
         "Cells use `reviewer × skill` notation. Bold ★ marks the best Detection Score.*\n"
     )
 

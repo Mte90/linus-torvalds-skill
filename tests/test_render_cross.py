@@ -19,9 +19,34 @@ from torvalds_skill.report.cross_data import (
     compute_cell_metrics,
     compute_marginal_means,
     group_results_by_pairing,
+    latest_records,
     rank_by_verdict,
 )
 from torvalds_skill.report.cross_render import render_markdown
+
+
+class TestLatestRecords:
+    """Newest record per (model, skill, rep) wins; everything else is history."""
+
+    def test_newest_record_wins(self):
+        older = {"model": "m", "skill": "s", "rep": 0, "judge_model": "glm5.2"}
+        newer = {"model": "m", "skill": "s", "rep": 0, "judge_model": "glm5.3"}
+        assert latest_records([older, newer]) == [newer]
+
+    def test_order_independent(self):
+        older = {"model": "m", "skill": "s", "rep": 0}
+        newer = {"model": "m", "skill": "s", "rep": 0}
+        assert latest_records([newer, older]) == [newer]
+
+    def test_different_reps_are_separate_records(self):
+        rep0 = {"model": "m", "skill": "s", "rep": 0}
+        rep1 = {"model": "m", "skill": "s", "rep": 1}
+        assert latest_records([rep0, rep1]) == [rep0, rep1]
+
+    def test_baseline_records_keyed_by_none_skill(self):
+        older = {"model": "m", "skill": "none", "rep": 0}
+        newer = {"model": "m", "skill": "none", "rep": 0}
+        assert latest_records([older, newer]) == [newer]
 
 
 class TestLoadJsonl:
@@ -252,6 +277,52 @@ class TestComputeCellMetrics:
         ]
         metrics = compute_cell_metrics(results, diff_records)
         assert metrics["refusal_rate"] == 0.5
+
+    def test_judge_coverage_counts_scored_and_errored(self):
+        diff_records = [
+            {"id": "DIFF-001", "file": "server.c", "bugs": [{"line": 100}], "expected": "findings"},
+            {"id": "DIFF-002", "file": "server.c", "bugs": [{"line": 200}], "expected": "findings"},
+        ]
+        results = [
+            {
+                "diff_id": "DIFF-001",
+                "model": "test",
+                "expected": "findings",
+                "findings": [
+                    {
+                        "file": "server.c",
+                        "line": 100,
+                        "scores": {
+                            "accuracy": 2.0,
+                            "prioritization": 1.0,
+                            "justification": 2.0,
+                            "actionability": 1.0,
+                        },
+                    }
+                ],
+            },
+            {
+                "diff_id": "DIFF-002",
+                "model": "test",
+                "expected": "findings",
+                "findings": [
+                    {
+                        "file": "server.c",
+                        "line": 200,
+                        "scores": {
+                            "accuracy": 0,
+                            "prioritization": 0,
+                            "justification": 0,
+                            "actionability": 0,
+                            "judge_error": True,
+                        },
+                    }
+                ],
+            },
+        ]
+        metrics = compute_cell_metrics(results, diff_records)
+        assert metrics["judge_scored"] == 1
+        assert metrics["judge_errored"] == 1
 
 
 class TestComputeMarginalMeans:
