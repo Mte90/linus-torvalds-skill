@@ -895,9 +895,11 @@ def _rescore_errors(results_path: Path, judge_model: str | None, limit: int) -> 
     is rescored by M, so a file written across judge eras ends up scored by
     one judge. Records are stamped with the judge that produced their scores
     and their average scores are recomputed. Reviews are never re-run: the
-    findings come from the stored records. Run this only when no evaluation
-    is writing to the same file. ``limit`` caps how many findings are
-    rescored in total (0 = no cap), which also makes probes cheap.
+    findings come from the stored records. A record interrupted by ``limit``
+    before its full target set was processed keeps no stamp, so the next pass
+    finishes it. Run this only when no evaluation is writing to the same
+    file. ``limit`` caps how many findings are rescored in total (0 = no
+    cap), which also makes probes cheap.
     """
     results = []
     with open(results_path) as f:
@@ -945,8 +947,10 @@ def _rescore_errors(results_path: Path, judge_model: str | None, limit: int) -> 
             continue
 
         changed = False
+        partial = False
         for idx in targets:
             if limit and rescored >= limit:
+                partial = True
                 break
             finding = findings[idx]
             bug = match_finding_to_diff_bug(finding, bugs, finding.get("file", ""))
@@ -970,7 +974,11 @@ def _rescore_errors(results_path: Path, judge_model: str | None, limit: int) -> 
                     "justification": 0,
                     "actionability": 0,
                 }
-            record["judge_model"] = effective
+            # Stamp the judge only when the whole target set was processed: a
+            # limit-interrupted record keeps no stamp, so the next pass
+            # finishes it instead of trusting a half-rewritten score set.
+            if not partial:
+                record["judge_model"] = effective
             patched_records += 1
         if limit and rescored >= limit:
             break

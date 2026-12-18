@@ -1733,3 +1733,20 @@ class TestRescoreErrors:
         assert record["findings"][0]["scores"]["accuracy"] == 4
         assert record["findings"][1]["scores"]["judge_error"] is True
         assert len(fake_judge) == 1
+
+    def test_limit_interrupted_record_keeps_no_stamp(self, tmp_path, fake_judge):
+        """A limit-cut record keeps no judge stamp, so the next pass finishes it."""
+        path = self._write(tmp_path, [self._record(judge_model="glm5.2")])
+        _rescore_errors(path, "glm5.3", 1)
+
+        record = self._load(path)[0]
+        assert record["findings"][0]["scores"]["accuracy"] == 4
+        assert record["findings"][1]["scores"]["accuracy"] == 2
+        assert record.get("judge_model") != "glm5.3"
+
+        _rescore_errors(path, "glm5.3", 0)
+        record = self._load(path)[0]
+        assert record["judge_model"] == "glm5.3"
+        assert record["findings"][0]["scores"]["accuracy"] == 4
+        assert record["findings"][1]["scores"]["accuracy"] == 4
+        assert len(fake_judge) == 3
