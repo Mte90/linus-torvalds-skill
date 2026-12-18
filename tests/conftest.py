@@ -21,3 +21,13 @@ def _isolate_report_dir(tmp_path, monkeypatch):
     importlib.reload(audit_module)
     yield
     importlib.reload(audit_module)
+
+
+@pytest.fixture(autouse=True)
+def _disable_unified_cache(monkeypatch):
+    """Disable the unified cache so tests never read or write data/unified_cache.jsonl.
+
+    Cache-specific tests opt back in with their own CACHE_ENABLED/CACHE_PATH setenv,
+    which overrides this fixture within that test.
+    """
+    monkeypatch.setenv("CACHE_ENABLED", "0")

@@ -11,7 +11,7 @@ SRC = Path(__file__).parent.parent
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from scripts.run_eval import _stamp_judge_model
+from scripts.run_eval import _rescore_errors, _stamp_judge_model
 from torvalds_skill.io_utils import load_jsonl  # noqa: E402
 from torvalds_skill.report.cross_data import (
     collect_cross_only_discoveries,
@@ -1568,3 +1568,97 @@ class TestNewBugCandidates:
 
         # Check for duplicates
         assert len(file_lines) == len(set(file_lines)), f"Found duplicate file:lines: {file_lines}"
+
+
+class TestRescoreErrors:
+    """_rescore_errors: re-judge failed scores in place, never re-review."""
+
+    def _write(self, tmp_path, records):
+        path = tmp_path / "results.jsonl"
+        path.write_text("\n".join(json.dumps(r) for r in records) + "\n")
+        return path
+
+    def _load(self, path):
+        return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+    @pytest.fixture
+    def fake_judge(self, monkeypatch):
+        calls = []
+
+        def _fake(finding, bug, judge_model, no_judge=False):
+            calls.append(judge_model)
+            return {"accuracy": 4, "prioritization": 4, "justification": 4, "actionability": 4}
+
+        monkeypatch.setattr("scripts.run_eval.score_finding_with_judge", _fake)
+        monkeypatch.setattr("scripts.run_eval.load_benchmark_bugs", lambda: [])
+        return calls
+
+    def _record(self, model="a", skill="none", errors=(0,), findings=2, **extra):
+        fs = []
+        for i in range(findings):
+            if i in errors:
+                scores = {
+                    "accuracy": 0,
+                    "prioritization": 0,
+                    "justification": 0,
+                    "actionability": 0,
+                    "judge_error": True,
+                }
+            else:
+                scores = {
+                    "accuracy": 2,
+                    "prioritization": 2,
+                    "justification": 2,
+                    "actionability": 2,
+                }
+            fs.append({"issue": f"f{i}", "file": "x.c", "scores": scores})
+        record = {"model": model, "skill": skill, "findings": fs, "scores": {"accuracy": 0}}
+        record.update(extra)
+        return record
+
+    def test_surgical_fixes_only_error_findings(self, tmp_path, fake_judge):
+        path = self._write(tmp_path, [self._record(errors=(1,))])
+        _rescore_errors(path, None, 0)
+
+        record = self._load(path)[0]
+        assert record["findings"][0]["scores"]["accuracy"] == 2
+        assert record["findings"][1]["scores"]["accuracy"] == 4
+        assert record["scores"]["accuracy"] == pytest.approx(3.0)
+        assert record["judge_model"] == "a"
+        assert fake_judge == ["a"]
+
+    def test_surgical_refuses_to_mix_judges(self, tmp_path, fake_judge):
+        path = self._write(tmp_path, [self._record(judge_model="glm5.3")])
+        with pytest.raises(SystemExit):
+            _rescore_errors(path, None, 0)
+        assert self._load(path)[0]["findings"][1]["scores"]["accuracy"] == 2
+        assert fake_judge == []
+
+    def test_uniform_mode_rejudges_stamped_and_unstamped(self, tmp_path, fake_judge):
+        path = self._write(
+            tmp_path,
+            [
+                self._record(model="a", skill="none", judge_model="glm5.2"),
+                self._record(model="b", skill="b", errors=()),
+                self._record(model="c", skill="glm5.3", judge_model="glm5.3", errors=(1,)),
+            ],
+        )
+        _rescore_errors(path, "glm5.3", 0)
+
+        records = self._load(path)
+        assert records[0]["judge_model"] == "glm5.3"
+        assert records[0]["findings"][0]["scores"]["accuracy"] == 4
+        assert records[1]["judge_model"] == "glm5.3"
+        assert records[1]["findings"][0]["scores"]["accuracy"] == 4
+        assert records[2]["findings"][0]["scores"]["accuracy"] == 2
+        assert records[2]["findings"][1]["scores"]["accuracy"] == 4
+        assert len(fake_judge) == 5
+
+    def test_limit_caps_attempted_findings(self, tmp_path, fake_judge):
+        path = self._write(tmp_path, [self._record(errors=(0, 1))])
+        _rescore_errors(path, None, 1)
+
+        record = self._load(path)[0]
+        assert record["findings"][0]["scores"]["accuracy"] == 4
+        assert record["findings"][1]["scores"]["judge_error"] is True
+        assert len(fake_judge) == 1

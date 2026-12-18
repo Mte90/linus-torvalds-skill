@@ -555,8 +555,13 @@ Fix: {finding.get("fix", "no fix proposed")}
                     content = result.get("choices", [{}])[0].get("message", {}).get("content") or ""
                     if not content.strip():
                         return None
+                    scores = _extract_json_from_content(content)
+                    if scores is None:
+                        # Unparseable judge output must not enter the cache: a
+                        # cached miss-shaped entry would poison every future retry.
+                        return None
                     cache_set("judge", judge_model, judge_prompt, content, cache_params)
-                    return _extract_json_from_content(content)
+                    return scores
             except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError):
                 return None
 
@@ -826,7 +831,7 @@ def _stamp_judge_model(results_path: Path, judge_model: str | None) -> None:
     Records written before ``judge_model`` existed carry no proof of which model
     scored them, so a report can only assert the judge from how the run was
     invoked. Stamping closes that gap at zero API cost. It does NOT recompute
-    scores: use ``--rescore-all`` when the scores themselves must be redone.
+    scores: use ``--rescore-errors`` when the scores themselves must be redone.
 
     Records already tagged with a different judge are left untouched and
     reported, so a wrong label can never be written silently.
@@ -878,6 +883,106 @@ def _stamp_judge_model(results_path: Path, judge_model: str | None) -> None:
         print(f"  LEFT UNTOUCHED, tagged with a different judge: {len(conflicts)}")
         for entry in conflicts[:5]:
             print(f"    {entry}")
+
+
+def _rescore_errors(results_path: Path, judge_model: str | None, limit: int) -> None:
+    """Re-judge findings whose scoring failed, patching records in place.
+
+    Without ``--judge-model`` the mode is surgical: only findings carrying
+    ``judge_error`` are rescored, each by the record's own reviewer model,
+    matching how an unflagged run would score them. With ``--judge-model M``
+    the mode is uniform: every finding of records not already stamped with M
+    is rescored by M, so a file written across judge eras ends up scored by
+    one judge. Records are stamped with the judge that produced their scores
+    and their average scores are recomputed. Reviews are never re-run: the
+    findings come from the stored records. Run this only when no evaluation
+    is writing to the same file. ``limit`` caps how many findings are
+    rescored in total (0 = no cap), which also makes probes cheap.
+    """
+    results = []
+    with open(results_path) as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                results.append(json.loads(line))
+            except json.JSONDecodeError:
+                continue
+
+    if not results:
+        print(f"No records found in {results_path}")
+        return
+
+    bugs = load_benchmark_bugs()
+    rescored = 0
+    still_error = 0
+    patched_records = 0
+    for record in results:
+        reviewer = record.get("model")
+        effective = judge_model or reviewer
+        findings = record.get("findings", [])
+        uniform = bool(judge_model) and record.get("judge_model") != judge_model
+        if not judge_model:
+            stamped = record.get("judge_model")
+            if stamped and stamped != effective:
+                print(
+                    f"error: {reviewer}/{record.get('skill')} is stamped judge={stamped}, "
+                    f"but a surgical rescore would use judge={effective}; "
+                    f"pass --judge-model {stamped} to stay consistent",
+                    file=sys.stderr,
+                )
+                sys.exit(2)
+        if uniform:
+            targets = list(range(len(findings)))
+        else:
+            targets = [
+                i
+                for i, finding in enumerate(findings)
+                if finding.get("scores", {}).get("judge_error")
+            ]
+        if not targets:
+            continue
+
+        changed = False
+        for idx in targets:
+            if limit and rescored >= limit:
+                break
+            finding = findings[idx]
+            bug = match_finding_to_diff_bug(finding, bugs, finding.get("file", ""))
+            new_scores = score_finding_with_judge(finding, bug, effective, no_judge=False)
+            finding["scores"] = new_scores
+            rescored += 1
+            changed = True
+            if new_scores.get("judge_error"):
+                still_error += 1
+        if changed:
+            scores_list = [finding["scores"] for finding in findings]
+            if scores_list:
+                record["scores"] = {
+                    k: sum(s.get(k, 0) for s in scores_list) / len(scores_list)
+                    for k in ("accuracy", "prioritization", "justification", "actionability")
+                }
+            else:
+                record["scores"] = {
+                    "accuracy": 0,
+                    "prioritization": 0,
+                    "justification": 0,
+                    "actionability": 0,
+                }
+            record["judge_model"] = effective
+            patched_records += 1
+        if limit and rescored >= limit:
+            break
+
+    tmp_path = results_path.with_suffix(".tmp")
+    tmp_path.write_text("\n".join(json.dumps(r) for r in results) + "\n")
+    tmp_path.replace(results_path)
+
+    print(f"Rescored {rescored} finding(s) in {patched_records} record(s) of {results_path}")
+    if judge_model:
+        print(f"  uniform judge: {judge_model} (records not stamped with it were fully re-judged)")
+    print(f"  findings still erroring: {still_error}")
 
 
 def _run_codebase_mode(args) -> None:
@@ -934,10 +1039,15 @@ def _run_codebase_mode(args) -> None:
                 try:
                     rec = json.loads(line)
                     key = (rec.get("model"), rec.get("skill", "none"), rec.get("rep", 0))
-                    has_err = any(
-                        f.get("scores", {}).get("judge_error") for f in rec.get("findings", [])
+                    # A review counts as done when it produced real findings:
+                    # judge scoring gaps are repaired by --rescore-errors, so
+                    # they must not trigger a full (and cached anyway) redo.
+                    review_ok = (
+                        not rec.get("refused")
+                        and bool(rec.get("findings"))
+                        and bool(str(rec.get("review") or "").strip())
                     )
-                    if not has_err:
+                    if review_ok:
                         existing[key] = rec
                 except json.JSONDecodeError:
                     continue
@@ -1087,6 +1197,19 @@ Examples:
         help="Model used to score findings. Default: each model judges itself.",
     )
     parser.add_argument(
+        "--rescore-errors",
+        action="store_true",
+        help="Re-judge findings whose scoring failed, patching results in place. "
+        "With --judge-model M, fully re-judges every record not stamped with M. "
+        "Never re-runs reviews.",
+    )
+    parser.add_argument(
+        "--rescore-limit",
+        type=int,
+        default=0,
+        help="Cap the number of findings rescored (0 = no cap).",
+    )
+    parser.add_argument(
         "--cross",
         action="store_true",
         help="Run off-diagonal skill×model pairings (skill of model X applied by model Y).",
@@ -1131,6 +1254,12 @@ Examples:
     if args.stamp_judge_model:
         out_path = args.out or str(ROOT / "data" / "eval_results_codebase.jsonl")
         _stamp_judge_model(Path(out_path), args.stamp_judge_model)
+        sys.exit(0)
+
+    # --rescore-errors: re-judge failed scores in place, no review calls
+    if args.rescore_errors:
+        out_path = args.out or str(ROOT / "data" / "eval_results_codebase.jsonl")
+        _rescore_errors(Path(out_path), args.judge_model, args.rescore_limit)
         sys.exit(0)
 
     # --status: print completion table and exit

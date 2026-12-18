@@ -307,6 +307,77 @@ class TestJudgeErrorHandling:
         assert result["prioritization"] == 1
         assert "judge_error" not in result
 
+    def test_unparseable_content_is_not_cached(self, monkeypatch, tmp_path):
+        """Judge garbage must not enter the cache: it would poison future retries."""
+        import json as json_lib
+        import urllib.request
+
+        import torvalds_skill.cache as cache_module
+
+        monkeypatch.setenv("CACHE_ENABLED", "1")
+        monkeypatch.setenv("CACHE_PATH", str(tmp_path / "cache.jsonl"))
+        cache_module.reset_cache()
+        monkeypatch.setattr("torvalds_skill.config.API_KEY", "sk-test")
+
+        raw = json_lib.dumps({"choices": [{"message": {"content": "not json"}}]}).encode()
+
+        class FakeResp:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return raw
+
+        monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=None: FakeResp())
+
+        finding = {"file": "server.c", "line": 100, "severity": "CRITICAL", "diff_text": "+test"}
+        result = score_finding_with_judge(finding, None, "gpt-oss-120b", no_judge=False)
+
+        assert result["judge_error"] is True
+        cache_file = tmp_path / "cache.jsonl"
+        assert not cache_file.exists() or cache_file.read_text().strip() == ""
+        cache_module.reset_cache()
+
+    def test_successful_content_is_cached(self, monkeypatch, tmp_path):
+        """A parsed judge response is stored so interrupted runs can resume."""
+        import json as json_lib
+        import urllib.request
+
+        import torvalds_skill.cache as cache_module
+
+        cache_file = tmp_path / "cache.jsonl"
+        monkeypatch.setenv("CACHE_ENABLED", "1")
+        monkeypatch.setenv("CACHE_PATH", str(cache_file))
+        cache_module.reset_cache()
+        monkeypatch.setattr("torvalds_skill.config.API_KEY", "sk-test")
+
+        scores = {"accuracy": 2, "prioritization": 1, "justification": 3, "actionability": 4}
+        raw = json_lib.dumps(
+            {"choices": [{"message": {"content": json_lib.dumps(scores)}}]}
+        ).encode()
+
+        class FakeResp:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+            def read(self):
+                return raw
+
+        monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=None: FakeResp())
+
+        finding = {"file": "server.c", "line": 100, "severity": "CRITICAL", "diff_text": "+test"}
+        result = score_finding_with_judge(finding, None, "gpt-oss-120b", no_judge=False)
+
+        assert result["accuracy"] == 2
+        assert cache_file.exists() and cache_file.read_text().strip() != ""
+        cache_module.reset_cache()
+
 
 class TestValidateRecord:
     """Tests for validate_record function."""
