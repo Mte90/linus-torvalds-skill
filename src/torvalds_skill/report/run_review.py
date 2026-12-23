@@ -5,18 +5,18 @@ Replicate the three-model Torvalds review of antirez/smallchat + baseline compar
 Produces, in report/:
   With-skill reviews:
     review-gpt-oss-120b.md
-    review-glm5.2.md
+    review-glm5.3.md
     review-mistral.md
   Baseline reviews (no skill) in report/baseline/:
     baseline/review-baseline-gpt-oss-120b.md
-    baseline/review-baseline-glm5.2.md
+    baseline/review-baseline-glm5.3.md
     baseline/review-baseline-mistral.md
 
 Crash-proof features:
   - Skips reviews whose output already exists (use --force to override)
   - Per-model checkpoint/resume with state tracking
   - Per-model timing metrics logged to metrics.jsonl
-  - Per-review timeout (40 min for GLM5.2, 15 min for others)
+  - Per-review timeout (40 min for glm5.3, 15 min for others)
   - One automatic retry per review on failure/timeout
   - Each review is independent: one crash doesn't kill the others
   - Logs are preserved (not deleted on exit) for post-mortem
@@ -39,7 +39,7 @@ Budget-gate chunking:
 Run from the repository root:
   python3 src/torvalds_skill/report/run_review.py                    # skip existing, run missing
   python3 src/torvalds_skill/report/run_review.py --force            # regenerate all six
-  python3 src/torvalds_skill/report/run_review.py --models glm5.2    # run only glm5.2
+  python3 src/torvalds_skill/report/run_review.py --models glm5.3    # run only glm5.3
   python3 src/torvalds_skill/report/run_review.py --parallel-models  # run models in parallel (risk: OOM)
   python3 src/torvalds_skill/report/run_review.py --clean-logs       # remove .log files and exit
 """
@@ -80,7 +80,6 @@ MODELS = {
     model: _skill_path(model)
     for model in (
         "gpt-oss-120b",
-        "glm5.2",
         "mistral-small-4-119b",
         "qwen3.8-27b",
         "deepseek-v4.1-flash",
@@ -120,7 +119,7 @@ def parse_args():
         "--models",
         type=str,
         default=None,
-        help="Comma-separated subset of models to run (e.g., --models glm5.2 or --models gpt-oss-120b,mistral-small-4-119b). Default: all models.",
+        help="Comma-separated subset of models to run (e.g., --models glm5.3 or --models gpt-oss-120b,mistral-small-4-119b). Default: all models.",
     )
     parser.add_argument(
         "--parallel-models",
@@ -139,11 +138,15 @@ def clean_logs():
     sys.exit(0)
 
 
+from collections.abc import Callable
+from typing import cast
+
+
 def load_state() -> dict:
     """Load checkpoint state from disk."""
     if STATE_FILE.exists():
         try:
-            return json.loads(STATE_FILE.read_text())
+            return cast(dict, json.loads(STATE_FILE.read_text()))
         except (json.JSONDecodeError, OSError):
             return {}
     return {}
@@ -875,7 +878,7 @@ def _should_chunk(prompt: str, profile) -> bool:
 
     Pure function for testing. Both arms call this to decide chunked vs single.
     """
-    return len(prompt) > profile.prompt_budget_chars
+    return bool(len(prompt) > profile.prompt_budget_chars)
 
 
 def run_review_chunked(
@@ -1377,7 +1380,7 @@ def dispatch_reviews(
 
     # Build list of (model, mode, runner) tuples
     # Both arms use the same runner; _should_chunk decides chunked vs single
-    reviews_to_run = []
+    reviews_to_run: list[tuple[str, str, Callable[..., bool], Path | None, Path]] = []
     for model_label in models_to_run:
         skill_file = MODELS[model_label]
 
@@ -1393,10 +1396,10 @@ def dispatch_reviews(
         # Parallel execution (max 2 workers)
         with ThreadPoolExecutor(max_workers=2) as executor:
             futures = []
-            for model_label, _mode, runner, skill_file, out_file in reviews_to_run:
-                if skill_file is not None:
+            for model_label, _mode, runner, sf, out_file in reviews_to_run:
+                if sf is not None:
                     futures.append(
-                        executor.submit(runner, model_label, skill_file, out_file, force)
+                        executor.submit(runner, model_label, sf, out_file, force)
                     )
                 else:
                     futures.append(executor.submit(runner, model_label, out_file, force))
@@ -1408,9 +1411,9 @@ def dispatch_reviews(
                     failures += 1
     else:
         # Sequential execution (default, safer)
-        for model_label, _mode, runner, skill_file, out_file in reviews_to_run:
-            if skill_file is not None:
-                result = runner(model_label, skill_file, out_file, force)
+        for model_label, _mode, runner, sf, out_file in reviews_to_run:
+            if sf is not None:
+                result = runner(model_label, sf, out_file, force)
             else:
                 result = runner(model_label, out_file, force)
 

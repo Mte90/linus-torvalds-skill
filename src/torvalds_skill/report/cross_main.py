@@ -47,20 +47,20 @@ def main() -> None:
     parser.add_argument(
         "--results",
         type=Path,
-        default=Path("data/eval_results.jsonl"),
-        help="Diagonal eval results file (default: data/eval_results.jsonl)",
+        default=Path("data/eval/eval_results.jsonl"),
+        help="Diagonal eval results file (default: data/eval/eval_results.jsonl)",
     )
     parser.add_argument(
         "--cross-results",
         type=Path,
-        default=Path("data/eval_results_cross.jsonl"),
-        help="Cross eval results file (default: data/eval_results_cross.jsonl)",
+        default=Path("data/eval/eval_results_cross.jsonl"),
+        help="Cross eval results file (default: data/eval/eval_results_cross.jsonl)",
     )
     parser.add_argument(
         "--diffs",
         type=Path,
-        default=Path("data/eval_diffs.jsonl"),
-        help="Ground truth diffs file (default: data/eval_diffs.jsonl)",
+        default=Path("data/eval/eval_diffs.jsonl"),
+        help="Ground truth diffs file (default: data/eval/eval_diffs.jsonl)",
     )
     parser.add_argument(
         "--eval-provenance",
@@ -76,22 +76,22 @@ def main() -> None:
         "--codebase",
         action="store_true",
         help=(
-            "Codebase mode: load results from data/eval_results_codebase.jsonl "
-            "and ground truth from data/benchmark.jsonl (full SmallChat review). "
+            "Codebase mode: load results from data/eval/eval_results_codebase.jsonl "
+            "and ground truth from data/eval/benchmark.jsonl (full SmallChat review). "
             "Overrides --results, --cross-results, and --diffs defaults."
         ),
     )
     parser.add_argument(
         "--codebase-results",
         type=Path,
-        default=Path("data/eval_results_codebase.jsonl"),
-        help="Codebase eval results file (default: data/eval_results_codebase.jsonl)",
+        default=Path("data/eval/eval_results_codebase.jsonl"),
+        help="Codebase eval results file (default: data/eval/eval_results_codebase.jsonl)",
     )
     parser.add_argument(
         "--benchmark",
         type=Path,
-        default=Path("data/benchmark.jsonl"),
-        help="Ground truth bugs file for codebase mode (default: data/benchmark.jsonl)",
+        default=Path("data/eval/benchmark.jsonl"),
+        help="Ground truth bugs file for codebase mode (default: data/eval/benchmark.jsonl)",
     )
     parser.add_argument(
         "--synthetic-results",
@@ -113,7 +113,7 @@ def main() -> None:
         all_results = diagonal_results + cross_results
 
     # Only current reviewers get a column; records from removed reviewers
-    # (e.g. glm5.2) are history — as reviewer or as skill author. Older
+    # (e.g. removed reviewers and skills) are history — as reviewer or as skill author. Older
     # rewrites of a cell are dropped too: the newest record per
     # (model, skill, rep) is the live one, so a redone cell is never averaged
     # with its predecessor era. Baseline records keep skill "none".

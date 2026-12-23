@@ -2,8 +2,9 @@
 """
 compare_blind_reviews.py — Compare model reviews to Torvalds' ground truth.
 
-For each (patch, model, arm), parses model findings, matches them to Torvalds'
-findings using a semantic judge (GLM5.2), and computes recall/precision/F1.
+For each (patch, model, arm), parses model findings, matches them to
+Torvalds' findings using a semantic judge (glm5.3), and computes
+recall/precision/F1.
 
 Outputs:
   data/blind_comparison_results.jsonl  — per-(patch, model, arm) records

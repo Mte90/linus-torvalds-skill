@@ -12,8 +12,8 @@ import pytest
 
 # Get project root
 PROJECT_ROOT = Path(__file__).parent.parent
-BENCHMARK_PATH = PROJECT_ROOT / "data" / "benchmark.jsonl"
-SCHEMA_PATH = PROJECT_ROOT / "data" / "benchmark.schema.json"
+BENCHMARK_PATH = PROJECT_ROOT / "data" / "eval" / "benchmark.jsonl"
+SCHEMA_PATH = PROJECT_ROOT / "data" / "eval" / "benchmark.schema.json"
 VALIDATE_SCRIPT = PROJECT_ROOT / "scripts" / "validate_benchmark.py"
 
 
@@ -209,7 +209,7 @@ class TestValidationScript:
     def test_validation_script_with_explicit_path(self):
         """Validation script should work with explicit benchmark path."""
         result = subprocess.run(
-            [sys.executable, str(VALIDATE_SCRIPT), "--benchmark", "data/benchmark.jsonl"],
+            [sys.executable, str(VALIDATE_SCRIPT), "--benchmark", "data/eval/benchmark.jsonl"],
             capture_output=True,
             text=True,
             cwd=PROJECT_ROOT,

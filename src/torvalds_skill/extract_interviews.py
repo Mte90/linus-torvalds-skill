@@ -288,13 +288,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Extract review moves from interview passages")
     parser.add_argument(
         "--input",
-        default="data/interviews_classified.jsonl",
-        help="Input JSONL file with classified passages (default: data/interviews_classified.jsonl)",
+        default="data/interviews/interviews_classified.jsonl",
+        help="Input JSONL file with classified passages (default: data/interviews/interviews_classified.jsonl)",
     )
     parser.add_argument(
         "--output",
-        default="data/interview_moves.jsonl",
-        help="Output JSONL file path (default: data/interview_moves.jsonl)",
+        default="data/interviews/interview_moves.jsonl",
+        help="Output JSONL file path (default: data/interviews/interview_moves.jsonl)",
     )
     parser.add_argument("--model", default=None, help="Model name to use (default: from config)")
     parser.add_argument(

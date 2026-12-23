@@ -103,8 +103,8 @@ def _get_logger():
     """Get logger with file handler, idempotent."""
     global _HANDLER
     if _HANDLER is None:
-        Path("data").mkdir(parents=True, exist_ok=True)
-        _HANDLER = logging.FileHandler("data/extract_errors.log")
+        Path("data/logs").mkdir(parents=True, exist_ok=True)
+        _HANDLER = logging.FileHandler("data/logs/extract_errors.log")
         _HANDLER.setFormatter(logging.Formatter("%(asctime)s - %(levelname)s - %(message)s"))
         _LOGGER.addHandler(_HANDLER)
         _LOGGER.setLevel(logging.ERROR)
@@ -665,13 +665,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Extract review moves from emails using LLM")
     parser.add_argument(
         "--input",
-        default="data/corpus.jsonl",
-        help="Input file path (mbox or jsonl) (default: data/corpus.jsonl)",
+        default="data/corpus/corpus.jsonl",
+        help="Input file path (mbox or jsonl) (default: data/corpus/corpus.jsonl)",
     )
     parser.add_argument(
         "--output",
-        default="data/moves.jsonl",
-        help="Output JSONL file path (default: data/moves.jsonl)",
+        default="data/corpus/moves.jsonl",
+        help="Output JSONL file path (default: data/corpus/moves.jsonl)",
     )
     parser.add_argument(
         "--batch-size",

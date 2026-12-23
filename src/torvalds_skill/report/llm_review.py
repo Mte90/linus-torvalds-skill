@@ -243,7 +243,7 @@ def call_llm(
 
 def main():
     parser = argparse.ArgumentParser(description="Call LLM API for review generation")
-    parser.add_argument("--model", required=True, help="Model label (e.g., gpt-oss-120b, glm5.2)")
+    parser.add_argument("--model", required=True, help="Model label (e.g., gpt-oss-120b, glm5.3)")
     parser.add_argument("--prompt-file", required=True, help="Path to prompt file")
     parser.add_argument("--out", required=True, help="Path to output file")
     parser.add_argument("--timeout", type=int, default=None, help="Timeout in seconds")

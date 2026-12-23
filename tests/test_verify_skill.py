@@ -517,7 +517,7 @@ class TestScoreSeverityDistribution:
     def test_no_severity_mentions(self, tmp_path):
         """Text without severity mentions should score 0."""
         # Temporarily create calibration.json
-        calibration_file = Path(__file__).parent.parent / "data" / "calibration.json"
+        calibration_file = Path(__file__).parent.parent / "data" / "eval" / "calibration.json"
         if not calibration_file.exists():
             pytest.skip("calibration.json not found")
 
@@ -527,7 +527,7 @@ class TestScoreSeverityDistribution:
 
     def test_severity_mentions(self, tmp_path):
         """Text with severity mentions should score based on distribution."""
-        calibration_file = Path(__file__).parent.parent / "data" / "calibration.json"
+        calibration_file = Path(__file__).parent.parent / "data" / "eval" / "calibration.json"
         if not calibration_file.exists():
             pytest.skip("calibration.json not found")
 

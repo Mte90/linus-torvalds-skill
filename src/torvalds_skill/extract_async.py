@@ -605,8 +605,8 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--input",
-        default="data/corpus.jsonl",
-        help="Input file path (mbox or jsonl) (default: data/corpus.jsonl)",
+        default="data/corpus/corpus.jsonl",
+        help="Input file path (mbox or jsonl) (default: data/corpus/corpus.jsonl)",
     )
     parser.add_argument(
         "--output",

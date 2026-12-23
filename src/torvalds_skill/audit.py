@@ -67,8 +67,8 @@ def generate_audit_report() -> dict:
     """Aggregate counts from each pipeline stage.
 
     Returns a dict with:
-    - emails_in: count from data/torvalds.mbox or data/moves.jsonl
-    - moves_extracted: count lines in data/moves.jsonl
+    - emails_in: count from data/corpus/lkml.mbox or data/corpus/moves.jsonl
+    - moves_extracted: count lines in data/corpus/moves.jsonl
     - moves_sampled: count from patterns.json samples_by_category
     - skill_words_out: word count of the base skill file
     - decisions_logged: count lines in report/decisions.jsonl

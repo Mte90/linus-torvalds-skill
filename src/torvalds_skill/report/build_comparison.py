@@ -17,12 +17,15 @@ import json
 import re
 from collections import defaultdict
 from pathlib import Path
+from typing import Any
 
 try:
-    from .comparison_render import generate_markdown, generate_scorecard  # noqa: F401
-
+    from . import comparison_render as _cr
 except ImportError:
-    from comparison_render import generate_markdown  # noqa: F401
+    import comparison_render as _cr2
+    _cr = _cr2
+generate_markdown: object = _cr.generate_markdown  # noqa: F401
+generate_scorecard: object = _cr.generate_scorecard  # noqa: F401
 
 from torvalds_skill.io_utils import (  # noqa: E402
     load_benchmark_records,
@@ -38,7 +41,7 @@ from torvalds_skill.severity import SEVERITY_MAP  # noqa: E402
 # Models and their review files
 MODELS = [
     ("gpt-oss-120b", "review-gpt-oss-120b.md", "baseline/review-baseline-gpt-oss-120b.md"),
-    ("glm5.2", "review-glm5.2.md", "baseline/review-baseline-glm5.2.md"),
+    ("glm5.3", "review-glm5.3.md", "baseline/review-baseline-glm5.3.md"),
     ("glm5.3", "review-glm5.3.md", "baseline/review-baseline-glm5.3.md"),
     (
         "deepseek-v4.1-flash",
@@ -238,7 +241,7 @@ def parse_gpt_oss_review(content: str) -> list[Finding]:
 
 
 def parse_glm52_review(content: str) -> list[Finding]:
-    """Parse glm5.2 review format (### [SEVERITY] Title)."""
+    """Parse the legacy review format (### [SEVERITY] Title)."""
     return parse_review(content, track_section_file=True)
 
 
@@ -395,11 +398,11 @@ def match_findings_across_models(
     for model_name, findings in model_findings.items():
         by_file[model_name] = group_findings_by_file(findings)
 
-    all_files = set()
+    all_files: set[str] = set()
     for file_groups in by_file.values():
         all_files.update(file_groups.keys())
 
-    matched_groups = []
+    matched_groups: list[dict[str, Any]] = []
     used_findings = set()
 
     # Get model names in order
@@ -422,7 +425,7 @@ def match_findings_across_models(
             if (file, i, anchor_model) in used_findings:
                 continue
 
-            group = {"file": file}
+            group: dict[str, Any] = {"file": file}
             for model_name in model_names:
                 group[model_name] = None
             group[anchor_model] = anchor_f
@@ -511,9 +514,11 @@ def match_findings_across_models(
             model_file_findings = by_file[model_name].get(file, [])
             for j, f in enumerate(model_file_findings):
                 if (file, j, model_name) not in used_findings:
-                    group = {"file": file, **{m: None for m in model_names}, "title": f.title}
-                    group[model_name] = f
-                    matched_groups.append(group)
+                    grp2: dict[str, Any] = {"file": file, "title": f.title}
+                    for m in model_names:
+                        grp2[m] = None
+                    grp2[model_name] = f
+                    matched_groups.append(grp2)
                     used_findings.add((file, j, model_name))
 
     # Cross-file fallback pass: match unmatched findings across models using title similarity
@@ -550,14 +555,14 @@ def match_findings_across_models(
                         continue
                     # Match by title similarity (cross-file fallback)
                     if _title_similarity(finding1.title, finding2.title) >= 0.30:
-                        group = {
+                        grp: dict[str, Any] = {
                             "file": finding1.file or finding2.file or "unspecified",
                             **{m: None for m in model_names},
                             model_name: finding1,
                             other_model: finding2,
                             "title": finding1.title,
                         }
-                        matched_groups.append(group)
+                        matched_groups.append(grp)
                         # Mark both as used in fallback pass
                         fallback_used.add(fallback_key1)
                         fallback_used.add(fallback_key2)
@@ -714,7 +719,7 @@ def extract_triggers(findings: list[Finding]) -> dict[str, int]:
 
     Includes "unmatched" count for findings without a trigger.
     """
-    triggers = defaultdict(int)
+    triggers: dict[str, int] = defaultdict(int)
     unmatched_count = 0
     for f in findings:
         if f.trigger:
@@ -755,7 +760,7 @@ def _match_findings_fuzzy(
         for bj, baseline_f in enumerate(baseline_findings):
             if not baseline_f.file or not baseline_f.line:
                 continue
-            score = 0
+            score: float = 0
             # Same file AND line within ±5 lines → match
             if skill_f.file == baseline_f.file and abs(skill_f.line - baseline_f.line) <= 5:
                 score = 1.0
@@ -938,7 +943,7 @@ def analyze_trigger_effectiveness(
         trigger_fires[trigger_key].append(sf)
 
     # Compute per-trigger metrics
-    trigger_metrics = []
+    trigger_metrics: list[dict[str, Any]] = []
     total_true_positives = 0
     total_fires = 0
 
@@ -984,8 +989,8 @@ def analyze_trigger_effectiveness(
     trigger_metrics.sort(key=lambda x: (-x["true_positives"], -x["fires"]))
 
     # Overall metrics
-    overall_precision = total_true_positives / total_fires if total_fires > 0 else 0.0
-    overall_recall = total_true_positives / len(baseline_findings) if baseline_findings else 0.0
+    overall_precision = float(total_true_positives / total_fires) if total_fires > 0 else 0.0
+    overall_recall = float(total_true_positives / len(baseline_findings)) if baseline_findings else 0.0
 
     return {
         "triggers": trigger_metrics,
@@ -1042,14 +1047,14 @@ def compare_skill_vs_baseline(
         if not skill_f.file or not skill_f.line:
             continue
         # Find best matching baseline critical
-        best_score = -1
+        best_score: float = -1
         best_j = None
         for bj, baseline_f in enumerate(baseline_critical):
             if bj in matched_baseline_critical:
                 continue
             if not baseline_f.file or not baseline_f.line:
                 continue
-            score = 0
+            score: float = 0
             # Same file AND line within ±5 lines → match
             if skill_f.file == baseline_f.file and abs(skill_f.line - baseline_f.line) <= 5:
                 score = 1.0
@@ -1559,7 +1564,7 @@ def main():
         benchmark_metrics=benchmark_metrics,
         refusal_metrics=refusal_metrics or None,
         repetitions=eval_repetitions,
-        # data/eval_results.jsonl is written only by the decontaminated eval prompt;
+        # data/eval/eval_results.jsonl is written only by the decontaminated eval prompt;
         # tests/test_eval.py fails the build if ground truth ever re-enters that prompt.
         eval_provenance="decontaminated",
     )
@@ -1578,7 +1583,7 @@ def main():
         for f in missing_files:
             print(f"  - {f}")
     if benchmark_missing:
-        print("Note: Ground-truth benchmark section skipped (data/benchmark.jsonl not found)")
+        print("Note: Ground-truth benchmark section skipped (data/eval/benchmark.jsonl not found)")
 
 
 if __name__ == "__main__":

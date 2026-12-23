@@ -29,7 +29,7 @@ from torvalds_skill.skill_paths import skill_path
 
 DEFAULT_SKILL_PATH = skill_path("gpt-oss-120b")
 PATTERNS_PATH = Path(__file__).parent.parent / "data" / "patterns.json"
-CALIBRATION_PATH = Path(__file__).parent.parent / "data" / "calibration.json"
+CALIBRATION_PATH = Path(__file__).parent.parent / "data" / "eval" / "calibration.json"
 # Required frontmatter fields for traceability
 REQUIRED_FRONTMATTER_FIELDS = [
     "prompt_hash",

@@ -230,13 +230,13 @@ def main():
     )
     parser.add_argument(
         "--eval",
-        default="data/eval_diffs.jsonl",
-        help="Path to eval JSONL file (default: data/eval_diffs.jsonl)",
+        default="data/eval/eval_diffs.jsonl",
+        help="Path to eval JSONL file (default: data/eval/eval_diffs.jsonl)",
     )
     parser.add_argument(
         "--schema",
-        default="data/eval_diffs.schema.json",
-        help="Path to JSON schema file (default: data/eval_diffs.schema.json)",
+        default="data/eval/eval_diffs.schema.json",
+        help="Path to JSON schema file (default: data/eval/eval_diffs.schema.json)",
     )
     args = parser.parse_args()
 

@@ -866,7 +866,7 @@ class TestSelfFallbackRemoval:
             mock_conn.sock._closed = False
             return mock_conn
 
-        # Call with glm5.2 as primary model
+        # Call with glm5.3 as primary model
         with patch.object(distill_llm, "_get_connection", mock_get_connection):
             with patch.object(distill_llm, "_WallClockTimeout") as mock_timeout:
                 mock_timeout.return_value.__enter__ = lambda self: self
@@ -877,7 +877,7 @@ class TestSelfFallbackRemoval:
                     ):
                         # The function should not loop infinitely
                         # We just verify it completes without self-fallback
-                        result = distill_llm._call_llm("test prompt", retries=1, model="glm5.2")
+                        result = distill_llm._call_llm("test prompt", retries=1, model="glm5.3")
 
         # Verify the result was returned (function completed)
         assert result is not None
@@ -885,12 +885,12 @@ class TestSelfFallbackRemoval:
     def test_fallback_chain_excludes_primary_model(self):
         """Verify fallback_models list excludes the primary model."""
 
-        # Test with glm5.2 as primary
-        primary_model = "glm5.2"
-        all_fallback_models = ["mistral-small-4-119b", "gpt-oss-120b", "glm5.2"]
+        # Test with glm5.3 as primary
+        primary_model = "glm5.3"
+        all_fallback_models = ["mistral-small-4-119b", "gpt-oss-120b", "glm5.3"]
         fallback_models = [m for m in all_fallback_models if m != primary_model]
 
-        assert "glm5.2" not in fallback_models
+        assert "glm5.3" not in fallback_models
         assert "mistral-small-4-119b" in fallback_models
         assert "gpt-oss-120b" in fallback_models
 
@@ -899,7 +899,7 @@ class TestSelfFallbackRemoval:
         fallback_models = [m for m in all_fallback_models if m != primary_model]
 
         assert "mistral-small-4-119b" not in fallback_models
-        assert "glm5.2" in fallback_models
+        assert "glm5.3" in fallback_models
 
 
 class TestWallClockTimeout:

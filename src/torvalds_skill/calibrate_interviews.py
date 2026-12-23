@@ -1,12 +1,12 @@
 """
 calibrate_interviews.py — compute severity calibration from merged email + interview moves.
 
-Reads data/moves.jsonl (email) and data/interview_moves.jsonl (interview),
+Reads data/corpus/moves.jsonl (email) and data/interview_moves.jsonl (interview),
 computes unified calibration statistics, and writes data/calibration.json.
 
 Usage:
     python -m torvalds_skill.calibrate_interviews
-    python -m torvalds_skill.calibrate_interviews --email-moves data/moves.jsonl --interview-moves data/interview_moves.jsonl --output data/calibration.json
+    python -m torvalds_skill.calibrate_interviews --email-moves data/corpus/moves.jsonl --interview-moves data/interviews/interview_moves.jsonl --output data/eval/calibration.json
 """
 
 from __future__ import annotations
@@ -457,20 +457,20 @@ def main():
     parser.add_argument(
         "--email-moves",
         type=str,
-        default="data/moves.jsonl",
-        help="Path to email moves.jsonl (default: data/moves.jsonl)",
+        default="data/corpus/moves.jsonl",
+        help="Path to email moves.jsonl (default: data/corpus/moves.jsonl)",
     )
     parser.add_argument(
         "--interview-moves",
         type=str,
-        default="data/interview_moves.jsonl",
-        help="Path to interview moves.jsonl (default: data/interview_moves.jsonl)",
+        default="data/interviews/interview_moves.jsonl",
+        help="Path to interview moves.jsonl (default: data/interviews/interview_moves.jsonl)",
     )
     parser.add_argument(
         "--output",
         type=str,
-        default="data/calibration.json",
-        help="Output path (default: data/calibration.json)",
+        default="data/eval/calibration.json",
+        help="Output path (default: data/eval/calibration.json)",
     )
     args = parser.parse_args()
 

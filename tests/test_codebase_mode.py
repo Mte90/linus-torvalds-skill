@@ -73,10 +73,10 @@ class TestLoadBenchmarkBugs:
     """Tests for load_benchmark_bugs."""
 
     def test_loads_real_benchmark_file(self):
-        """The real data/benchmark.jsonl should load without error."""
-        benchmark = ROOT / "data" / "benchmark.jsonl"
+        """The real data/eval/benchmark.jsonl should load without error."""
+        benchmark = ROOT / "data" / "eval" / "benchmark.jsonl"
         if not benchmark.exists():
-            pytest.skip("data/benchmark.jsonl not found")
+            pytest.skip("data/eval/benchmark.jsonl not found")
         bugs = load_benchmark_bugs()
         assert len(bugs) > 0
         # Each bug must have the fields compute_cell_metrics expects

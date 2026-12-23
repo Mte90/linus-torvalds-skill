@@ -7,6 +7,7 @@ Everything in this folder is **generated** — never edit the files directly; ed
 1. **[comparison.md](comparison.md)** — answers *"does the skill help or hurt each model?"* Baseline vs with-skill per model: Detection Score, severity distribution, critical-findings tradeoffs, per-model bug comparison, and the final verdict. Start here.
 2. **[cross_matrix.md](cross_matrix.md)** — answers *"which model+skill combination detects bugs best?"* Every reviewer model × every skill variant, scored against 43 ground-truth bugs. Contains model and skill rankings, severity and category breakdowns, and bug-discovery counts. Its last section is the Synthetic Patch Exam, a smaller check on four short Python patches.
 3. **[blind_comparison.md](blind_comparison.md)** — models vs Linus Torvalds' actual reviews on the same 11 patches (with and without the skill).
+4. **[before_after.md](before_after.md)** — the era-closing comparison: old skills (2026-12-11) vs re-distilled skills (2026-12-23), reviewer and skill rankings, best pairing, blind volumes, caveats, and reproduction commands.
 
 ## How the three reports fit together
 
@@ -20,26 +21,27 @@ The skill makes reviews more assertive and structured. That behaviour gains crit
 
 ## Current headline results
 
-**Best reviewer model: mistral-small-4-119b.** It found the most real bugs (13 of 43 across its skills) and has the best average Detection Score (0.18). It is also the noisiest reviewer: its wins come with the most findings that were not bugs. ([cross_matrix.md, Marginal Analysis](cross_matrix.md#marginal-analysis))
+All judge scores below come from one uniform judge — glm5.3 at high reasoning effort — re-applied to every live cell on 2026-12-23: full judged coverage (n/n) in every cell, zero judge errors, no mixed judge eras. The removed model glm5.2 no longer appears.
+
+**Best reviewer model: mistral-small-4-119b.** It found the most real bugs (14 of 43 across its skills) and has the best average Detection Score (0.22). It is also the noisiest reviewer: its wins come with the most findings that were not bugs. ([cross_matrix.md, Marginal Analysis](cross_matrix.md#marginal-analysis))
 
 Reviewer ranking by average Detection Score ([cross_matrix.md, Marginal Analysis](cross_matrix.md#marginal-analysis)):
 
-1. mistral-small-4-119b — 0.18, the volume leader
-2. glm5.3 — 0.16, the strongest all-rounder
+1. mistral-small-4-119b — 0.22, the volume leader
+2. glm5.3 — 0.17, the strongest all-rounder
 3. deepseek-v4.1-flash — 0.14
-4. gpt-oss-120b — 0.10
-5. qwen3.8-27b — 0.04
-6. glm5.2 — 0.04
+4. gpt-oss-120b — 0.09
+5. qwen3.8-27b — 0.05
 
-**Best skill: glm5.3's.** Best average Detection Score across reviewers (0.16). The mistral skill finds the most bugs outright (11 of 43) but pays for them in noise; the gpt-oss and deepseek skills were the safest in the synthetic exam. ([cross_matrix.md, Skill Rankings](cross_matrix.md#skill-rankings-by-column-mean-detection-score))
+**Best skill: deepseek-v4.1-flash's.** Best average Detection Score across reviewers (0.17), ahead of glm5.3's (0.15) and mistral's (0.14). Caveat: every deepseek evaluation number was measured against the superseded 2026-12-11 deepseek skill, re-distilled only after its eval ran. ([cross_matrix.md, Skill Rankings](cross_matrix.md#skill-rankings-by-column-mean-detection-score))
 
-**Best single pairing.** Most bugs found: mistral reviewing with the glm5.3 skill (7 of 43). Cleanest score: mistral reviewing with the qwen skill (DS 0.24). ([cross_matrix.md, Verdict](cross_matrix.md#verdict))
+**Best single pairing.** `mistral-small-4-119b` × `deepseek-v4.1-flash` leads on both counts: most bugs found (8 of 43) and cleanest Detection Score (0.25). ([cross_matrix.md, Verdict](cross_matrix.md#verdict))
 
 **Does the skill help?** It depends on the question:
 - On SmallChat criticals, yes: with-skill reviews found 13 criticals the baseline missed, against 8 the other way ([comparison.md, Executive Summary](comparison.md#executive-summary)).
-- On clean detection, mostly by borrowing: a borrowed skill beat the model's own for 4 of 6 models ([cross_matrix.md, Verdict](cross_matrix.md#verdict)).
+- On clean detection, mostly by borrowing: a borrowed skill beat the model's own for 4 of 5 models; no model does best with its own skill ([cross_matrix.md, Verdict](cross_matrix.md#verdict)).
 - On sounding like Torvalds, no: every model stays far from his reviews, and the skill multiplies findings that cannot match his fixed set ([blind_comparison.md, Summary Metrics](blind_comparison.md#summary-metrics)).
-- On the four synthetic cases, the skill clearly helped only qwen3.8-27b and slightly hurt gpt-oss-120b and mistral with several skills; no model raised a false positive anywhere ([cross_matrix.md, Synthetic Patch Exam](cross_matrix.md#synthetic-patch-exam)).
+- On the four synthetic cases (exam last run 2026-12-11, before the re-distill — rerun pending), the skill clearly helped only qwen3.8-27b and slightly hurt gpt-oss-120b and mistral with several skills; no model raised a false positive anywhere ([cross_matrix.md, Synthetic Patch Exam](cross_matrix.md#synthetic-patch-exam)).
 
 ## File reference
 
@@ -51,6 +53,7 @@ Reviewer ranking by average Detection Score ([cross_matrix.md, Marginal Analysis
 | `review-<model>.md` | With-skill code review of SmallChat, one per model | `src/torvalds_skill/report/run_review.py` |
 | `baseline/review-baseline-<model>.md` | Same reviews without the skill (baseline arm) | `src/torvalds_skill/report/run_review.py` |
 | `blind_comparison.md` | Blind comparison against Torvalds' real reviews | `scripts/compare_blind_reviews.py` |
+| `before_after.md` | Old-skill vs re-distilled-skill era comparison (hand-maintained, like this README) | written from the sources listed in its own reproduction section |
 | `benchmark_matches.json` | Which findings matched which ground-truth bugs | `src/torvalds_skill/report/build_comparison.py` |
 | `metrics.jsonl` | Per-review timing and size metrics | `src/torvalds_skill/report/run_review.py` |
 | `decisions.jsonl` | Pipeline audit log (one JSON line per pipeline decision) | `src/torvalds_skill/audit.py` |

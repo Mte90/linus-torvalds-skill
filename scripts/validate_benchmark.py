@@ -3,7 +3,7 @@
 Validate benchmark.jsonl against the schema and project requirements.
 
 Usage:
-    python3 scripts/validate_benchmark.py [--benchmark data/benchmark.jsonl]
+    python3 scripts/validate_benchmark.py [--benchmark data/eval/benchmark.jsonl]
 """
 
 import argparse
@@ -202,13 +202,13 @@ def main():
     )
     parser.add_argument(
         "--benchmark",
-        default="data/benchmark.jsonl",
-        help="Path to benchmark JSONL file (default: data/benchmark.jsonl)",
+        default="data/eval/benchmark.jsonl",
+        help="Path to benchmark JSONL file (default: data/eval/benchmark.jsonl)",
     )
     parser.add_argument(
         "--schema",
-        default="data/benchmark.schema.json",
-        help="Path to JSON schema file (default: data/benchmark.schema.json)",
+        default="data/eval/benchmark.schema.json",
+        help="Path to JSON schema file (default: data/eval/benchmark.schema.json)",
     )
     args = parser.parse_args()
 

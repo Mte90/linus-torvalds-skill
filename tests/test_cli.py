@@ -32,7 +32,7 @@ def test_stage_distill_mode_defaults_to_none(tmp_path):
 
 def test_stage_distill_passes_single_call_flag(tmp_path):
     """Legacy --single-call flag still plumbed through."""
-    mock_distill = _run_stage_distill(tmp_path, model="glm5.2", single_call=True)
+    mock_distill = _run_stage_distill(tmp_path, model="glm5.3", single_call=True)
     assert mock_distill.call_args.kwargs["single_call"] is True
 
 

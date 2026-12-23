@@ -11,9 +11,9 @@
 - **Prompt Centralization**: Prompt blocks live once in `src/torvalds_skill/distill_prompts.py`; never duplicate across skills.
 - **Trigger Contract**: Pattern extraction regexes live in `src/torvalds_skill/report/trigger_patterns.py`; consumed by `build_comparison.py` and `verify_skill.py`. Change all three together.
 - **Validation Symmetry**: Both comparison arms must validate identically — either both run full checks or neither skips.
-- **Stats Generated**: Pattern/word counts and timeouts come from `data/patterns.json`; docs link to source, never type values.
+- **Stats Generated**: Pattern/word counts and timeouts come from `data/eval/patterns.json`; docs link to source, never type values.
 - **Soul Generation**: Soul files must be generated via the `soul` CLI stage and validated with `scripts/verify_soul.py`, not hand-edited. One soul per model variant in `soul/<variant>/soul.md` (gpt-oss, glm5.3, deepseek-v4.1-flash, mistral, qwen).
-- **Caching**: Unified cache is on by default (`CACHE_ENABLED=1`). Bypass with `CACHE_ENABLED=0`. Cache entries expire after `CACHE_TTL_HOURS` (default 168h / 7d). Cache path: `CACHE_PATH` (default `data/unified_cache.jsonl`). Invalid cache = truncated responses never cached.
+- **Caching**: Unified cache is on by default (`CACHE_ENABLED=1`). Bypass with `CACHE_ENABLED=0`. Cache entries expire after `CACHE_TTL_HOURS` (default 168h / 7d). Cache path: `CACHE_PATH` (default `data/cache/unified_cache.jsonl`). Invalid cache = truncated responses never cached.
 - **Profile Overrides**: Priority: env vars > profiles.toml > built-in. Env format: `LLM_PROFILE_<NAME>__<FIELD>` where dots and dashes in `<NAME>` become underscores (e.g., `LLM_PROFILE_GLM5_3__TIMEOUT=900` for `glm5.3`, `LLM_PROFILE_QWEN3_8_27B__TIMEOUT=900` for `qwen3.8-27b`). TOML: copy `profiles.example.toml` to `profiles.toml`.
 
 ## Local Checks

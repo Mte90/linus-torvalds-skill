@@ -204,13 +204,13 @@ def main() -> None:
     )
     parser.add_argument(
         "--input",
-        default="data/heldout_reviews.jsonl",
-        help="Input JSONL file with review records (default: data/heldout_reviews.jsonl)",
+        default="data/eval/heldout_reviews.jsonl",
+        help="Input JSONL file with review records (default: data/eval/heldout_reviews.jsonl)",
     )
     parser.add_argument(
         "--output",
-        default="data/heldout_findings.jsonl",
-        help="Output JSONL file for findings (default: data/heldout_findings.jsonl)",
+        default="data/eval/heldout_findings.jsonl",
+        help="Output JSONL file for findings (default: data/eval/heldout_findings.jsonl)",
     )
     parser.add_argument(
         "--model",

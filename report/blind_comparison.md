@@ -14,7 +14,7 @@ to Linus Torvalds' actual reviews on the same patches.
 | Model | Arm | Patches | TP | FP | FN | Precision | Recall | F1 |
 |-------|-----|---------|----|----|----|-----------|---------|-----|
 | deepseek-v4.1-flash | baseline | 7 | 0 | 19 | 17 | 0.0% | 0.0% | 0.0% |
-| deepseek-v4.1-flash | skill | 10 | 2 | 41 | 16 | 4.7% | 11.1% | 6.6% |
+| deepseek-v4.1-flash | skill | 11 | 1 | 43 | 20 | 2.3% | 4.8% | 3.1% |
 | glm5.3 | baseline | 3 | 1 | 9 | 4 | 10.0% | 20.0% | 13.3% |
 | glm5.3 | skill | 6 | 2 | 20 | 9 | 9.1% | 18.2% | 12.1% |
 | gpt-oss-120b | baseline | 11 | 1 | 34 | 20 | 2.9% | 4.8% | 3.6% |
@@ -33,6 +33,7 @@ Torvalds found **3** issue(s) in this patch.
 | Model | Arm | Model findings | TP | FP | FN |
 |-------|-----|---------------|----|----|----|
 | deepseek-v4.1-flash | baseline | 1 | 0 | 1 | 3 |
+| deepseek-v4.1-flash | skill | 4 | 0 | 4 | 3 |
 | glm5.3 | baseline | 2 | 0 | 2 | 3 |
 | gpt-oss-120b | baseline | 3 | 0 | 3 | 3 |
 | gpt-oss-120b | skill | 0 | 0 | 0 | 3 |
@@ -46,7 +47,7 @@ Torvalds found **2** issue(s) in this patch.
 
 | Model | Arm | Model findings | TP | FP | FN |
 |-------|-----|---------------|----|----|----|
-| deepseek-v4.1-flash | skill | 5 | 0 | 5 | 2 |
+| deepseek-v4.1-flash | skill | 2 | 0 | 2 | 2 |
 | glm5.3 | skill | 6 | 0 | 6 | 2 |
 | gpt-oss-120b | baseline | 1 | 0 | 1 | 2 |
 | gpt-oss-120b | skill | 2 | 0 | 2 | 2 |
@@ -62,7 +63,7 @@ Torvalds found **5** issue(s) in this patch.
 | Model | Arm | Model findings | TP | FP | FN |
 |-------|-----|---------------|----|----|----|
 | deepseek-v4.1-flash | baseline | 3 | 0 | 3 | 5 |
-| deepseek-v4.1-flash | skill | 6 | 0 | 6 | 5 |
+| deepseek-v4.1-flash | skill | 5 | 0 | 5 | 5 |
 | glm5.3 | skill | 0 | 0 | 0 | 5 |
 | gpt-oss-120b | baseline | 1 | 0 | 1 | 5 |
 | gpt-oss-120b | skill | 4 | 0 | 4 | 5 |
@@ -123,7 +124,7 @@ Torvalds found **2** issue(s) in this patch.
 | Model | Arm | Model findings | TP | FP | FN |
 |-------|-----|---------------|----|----|----|
 | deepseek-v4.1-flash | baseline | 0 | 0 | 0 | 2 |
-| deepseek-v4.1-flash | skill | 2 | 1 | 1 | 1 |
+| deepseek-v4.1-flash | skill | 4 | 1 | 3 | 1 |
 | glm5.3 | baseline | 3 | 1 | 2 | 1 |
 | glm5.3 | skill | 5 | 1 | 4 | 1 |
 | gpt-oss-120b | baseline | 2 | 1 | 1 | 1 |
@@ -139,7 +140,7 @@ Torvalds found **0** issue(s) in this patch.
 
 | Model | Arm | Model findings | TP | FP | FN |
 |-------|-----|---------------|----|----|----|
-| deepseek-v4.1-flash | skill | 3 | 0 | 3 | 0 |
+| deepseek-v4.1-flash | skill | 4 | 0 | 4 | 0 |
 | glm5.3 | skill | 3 | 0 | 3 | 0 |
 | gpt-oss-120b | baseline | 5 | 0 | 5 | 0 |
 | gpt-oss-120b | skill | 1 | 0 | 1 | 0 |
@@ -155,7 +156,7 @@ Torvalds found **2** issue(s) in this patch.
 | Model | Arm | Model findings | TP | FP | FN |
 |-------|-----|---------------|----|----|----|
 | deepseek-v4.1-flash | baseline | 0 | 0 | 0 | 2 |
-| deepseek-v4.1-flash | skill | 3 | 1 | 2 | 1 |
+| deepseek-v4.1-flash | skill | 3 | 0 | 3 | 2 |
 | glm5.3 | skill | 4 | 1 | 3 | 1 |
 | gpt-oss-120b | baseline | 1 | 0 | 1 | 2 |
 | gpt-oss-120b | skill | 0 | 0 | 0 | 2 |
@@ -171,7 +172,7 @@ Torvalds found **4** issue(s) in this patch.
 | Model | Arm | Model findings | TP | FP | FN |
 |-------|-----|---------------|----|----|----|
 | deepseek-v4.1-flash | baseline | 8 | 0 | 8 | 4 |
-| deepseek-v4.1-flash | skill | 11 | 0 | 11 | 4 |
+| deepseek-v4.1-flash | skill | 9 | 0 | 9 | 4 |
 | gpt-oss-120b | baseline | 6 | 0 | 6 | 4 |
 | gpt-oss-120b | skill | 2 | 0 | 2 | 4 |
 | mistral-small-4-119b | baseline | 10 | 0 | 10 | 4 |

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-mbox_to_jsonl.py — convert data/lkml.mbox to data/corpus.jsonl.
+mbox_to_jsonl.py — convert data/lkml.mbox to data/corpus/corpus.jsonl.
 
 Each line is one JSON object:
   {message_id, from_name, from_email, date, subject, in_reply_to, body}
@@ -118,7 +118,7 @@ def main():
     # update manifest with corpus.jsonl info
     manifest_path = ROOT / "data" / "manifest.json"
     manifest = json.loads(manifest_path.read_text())
-    manifest["corpus_jsonl_path"] = "data/corpus.jsonl"
+    manifest["corpus_jsonl_path"] = "data/corpus/corpus.jsonl"
     manifest["corpus_jsonl_bytes"] = size
     manifest["corpus_jsonl_sha256"] = sha
     manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")

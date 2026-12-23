@@ -94,8 +94,8 @@ def main():
     parser.add_argument(
         "--moves",
         type=Path,
-        default=Path("data/moves.jsonl"),
-        help="Path to moves.jsonl (default: data/moves.jsonl)",
+        default=Path("data/corpus/moves.jsonl"),
+        help="Path to moves.jsonl (default: data/corpus/moves.jsonl)",
     )
     parser.add_argument(
         "--dry-run",

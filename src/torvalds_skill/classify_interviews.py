@@ -1151,8 +1151,8 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--output",
-        default="data/interviews_classified.jsonl",
-        help="Output JSONL file path (default: data/interviews_classified.jsonl)",
+        default="data/interviews/interviews_classified.jsonl",
+        help="Output JSONL file path (default: data/interviews/interviews_classified.jsonl)",
     )
 
     args = parser.parse_args()

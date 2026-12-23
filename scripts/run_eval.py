@@ -4,7 +4,7 @@ Eval runner: judge model performance on diff-based bug detection.
 
 Reads data/eval_diffs.jsonl (diff records with expected bugs), runs each model
 against each diff, matches findings to ground-truth bugs, scores with a 4-axis
-judge prompt, and writes results to data/eval_results.jsonl.
+judge prompt, and writes results to data/eval/eval_results.jsonl.
 
 Usage:
   python3 scripts/run_eval.py                    # run all models with judge
@@ -30,6 +30,7 @@ from torvalds_skill import (
     config as project_config,  # noqa: E402 (import-safe: no module-level side effects)
 )
 from torvalds_skill.cache import cache_get, cache_set  # noqa: E402
+from torvalds_skill.llm_stream import apply_thinking_keys, consume_sse_stream  # noqa: E402
 from torvalds_skill.matching import match_finding_to_bug  # noqa: E402
 from torvalds_skill.profiles import get_profile  # noqa: E402
 from torvalds_skill.report.llm_review import _WallClockTimeout, call_llm  # noqa: E402
@@ -37,7 +38,7 @@ from torvalds_skill.skill_paths import all_models, skill_path  # noqa: E402
 
 # Configuration
 ROOT = Path(__file__).resolve().parent.parent
-BENCHMARK_PATH = ROOT / "data" / "benchmark.jsonl"
+BENCHMARK_PATH = ROOT / "data" / "eval" / "benchmark.jsonl"
 SMALLCHAT_TARGET = Path("/tmp/smallchat")
 SMALLCHAT_FILES = [
     "smallchat-server.c",
@@ -248,7 +249,7 @@ def _build_codebase_chunk_prompt(skill_text: str | None, src: str) -> str:
 
 
 def load_benchmark_bugs() -> list[dict]:
-    """Load ground-truth bugs from data/benchmark.jsonl.
+    """Load ground-truth bugs from data/eval/benchmark.jsonl.
 
     Returns the bugs as synthetic diff-records so compute_cell_metrics can
     consume them unchanged: each bug becomes a record with id, file, bugs=[bug],
@@ -468,6 +469,16 @@ def _extract_json_from_content(content: str) -> dict | None:
     return None
 
 
+def _post_judge_stream(payload: dict, timeout: int) -> tuple[str, str]:
+    """POST the judge payload as SSE; return (content, reasoning_text)."""
+    read_timeout = project_config.READ_TIMEOUT
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(project_config.CHAT_URL, data=body, headers=project_config.headers(), method="POST")
+    with urllib.request.urlopen(req, timeout=read_timeout) as resp:
+        content_parts, reasoning_parts, _finish = consume_sse_stream(resp, track_finish_reason=True)
+    return "".join(content_parts), "".join(reasoning_parts)
+
+
 def score_finding_with_judge(
     finding: dict, bug: dict | None, judge_model: str, no_judge: bool = False
 ) -> dict:
@@ -494,7 +505,7 @@ def score_finding_with_judge(
     # Get judge profile and set token budget
     profile = get_profile(judge_model)
     # Reasoning models need generous budget (burn tokens on thinking phase)
-    max_tokens = 16000 if profile.reasoning else 500
+    max_tokens = 32000 if profile.reasoning else 500
 
     # Build judge prompt
     diff_text = finding.get("diff_text", "No diff available")
@@ -521,17 +532,26 @@ Fix: {finding.get("fix", "no fix proposed")}
         "messages": [{"role": "user", "content": prompt}],
         "temperature": 0.1,
         "max_tokens": max_tokens,
-        "stream": False,
+        "stream": True,
     }
+    apply_thinking_keys(payload, profile)
+    # The judge scores a 4-axis 0-2 rubric. Maintainer decision 2026-12-23:
+    # judge with high reasoning effort — quality over full coverage. The
+    # extreme-reasoning tail will fail (gateway cap) and show as n/m gaps.
+    payload["reasoning_effort"] = "high"
 
-    def _call_judge(judge_prompt: str) -> dict | None:
+    def _call_judge(judge_prompt: str, attempt: int = 1) -> dict | None:
         """Make a single judge API call with wall-clock timeout. Returns scores dict or None on failure.
 
         Judge calls go through the unified cache: reruns skip findings whose
         scores were already computed, so an interrupted cross pass resumes
         instead of re-judging every cached review from scratch.
         """
-        cache_params = {"temperature": payload["temperature"], "max_tokens": payload["max_tokens"]}
+        cache_params = {
+            "temperature": payload["temperature"],
+            "max_tokens": payload["max_tokens"],
+            "reasoning_effort": payload.get("reasoning_effort"),
+        }
         cached = cache_get("judge", judge_model, judge_prompt, cache_params)
         if cached is not None:
             scores = _extract_json_from_content(cached)
@@ -543,36 +563,143 @@ Fix: {finding.get("fix", "no fix proposed")}
         # shortens calls that are already doomed.
         timeout = min(getattr(profile, "review_timeout", 600), 900)
 
+        import os
+        from datetime import datetime
+        from pathlib import Path
+
+        debug_log_path = Path(os.environ.get("JUDGE_DEBUG_LOG", "data/cache/judge_debug.jsonl"))
+
+        def _log_diagnostic(
+            status: str, elapsed_s: float, usage: dict | None, reasoning_chars: int, reasoning_excerpt: str,
+            content_excerpt: str, prompt_chars: int, finding_excerpt: str, attempt: int
+        ):
+            """Append a JSON diagnostic entry to the debug log."""
+            entry = {
+                "ts": datetime.now().timestamp(),
+                "judge_model": judge_model,
+                "status": status,
+                "elapsed_s": round(elapsed_s, 3),
+                "usage": usage,
+                "reasoning_chars": reasoning_chars,
+                "reasoning_excerpt": reasoning_excerpt,
+                "content_excerpt": content_excerpt,
+                "prompt_chars": prompt_chars,
+                "finding_excerpt": finding_excerpt,
+                "attempt": attempt,
+            }
+            debug_log_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(debug_log_path, "a", encoding="utf-8") as f:
+                f.write(json.dumps(entry) + "\n")
+
         with _WallClockTimeout(timeout):
-            body = json.dumps(payload).encode("utf-8")
-            req = urllib.request.Request(
-                project_config.CHAT_URL, data=body, headers=project_config.headers(), method="POST"
-            )
+            start_time = datetime.now()
+            reasoning_text = ""
 
             try:
-                with urllib.request.urlopen(req, timeout=project_config.READ_TIMEOUT) as resp:
-                    result = json.loads(resp.read().decode("utf-8"))
-                    content = result.get("choices", [{}])[0].get("message", {}).get("content") or ""
-                    if not content.strip():
-                        return None
-                    scores = _extract_json_from_content(content)
-                    if scores is None:
-                        # Unparseable judge output must not enter the cache: a
-                        # cached miss-shaped entry would poison every future retry.
-                        return None
-                    cache_set("judge", judge_model, judge_prompt, content, cache_params)
-                    return scores
-            except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError):
+                content, reasoning_text = _post_judge_stream(payload, timeout)
+                elapsed = (datetime.now() - start_time).total_seconds()
+
+                if not content.strip():
+                    # Log empty_content failure
+                    _log_diagnostic(
+                        status="empty_content",
+                        elapsed_s=elapsed,
+                        usage=None,
+                        reasoning_chars=len(reasoning_text),
+                        reasoning_excerpt=reasoning_text[:4000],
+                        content_excerpt="",
+                        prompt_chars=len(prompt),
+                        finding_excerpt=finding.get("issue", "")[:200],
+                        attempt=attempt,
+                    )
+                    return None
+
+                scores = _extract_json_from_content(content)
+                if scores is None:
+                    # Unparseable judge output must not enter the cache: a
+                    # cached miss-shaped entry would poison every future retry.
+                    _log_diagnostic(
+                        status="unparseable",
+                        elapsed_s=elapsed,
+                        usage=None,
+                        reasoning_chars=len(reasoning_text),
+                        reasoning_excerpt=reasoning_text[:4000],
+                        content_excerpt=content[:500],
+                        prompt_chars=len(prompt),
+                        finding_excerpt=finding.get("issue", "")[:200],
+                        attempt=attempt,
+                    )
+                    return None
+
+                # Log success entry
+                _log_diagnostic(
+                    status="ok",
+                    elapsed_s=elapsed,
+                    usage=None,
+                    reasoning_chars=len(reasoning_text),
+                    reasoning_excerpt=reasoning_text[:4000],
+                    content_excerpt=content[:500],
+                    prompt_chars=len(prompt),
+                    finding_excerpt=finding.get("issue", "")[:200],
+                    attempt=attempt,
+                )
+
+                cache_set("judge", judge_model, judge_prompt, content, cache_params)
+                return scores
+
+            except urllib.error.HTTPError:
+                elapsed = (datetime.now() - start_time).total_seconds()
+                _log_diagnostic(
+                    status="http_error",
+                    elapsed_s=elapsed,
+                    usage=None,
+                    reasoning_chars=len(reasoning_text),
+                    reasoning_excerpt=reasoning_text[:4000],
+                    content_excerpt="",
+                    prompt_chars=len(prompt),
+                    finding_excerpt=finding.get("issue", "")[:200],
+                    attempt=attempt,
+                )
+                return None
+
+            except urllib.error.URLError:
+                elapsed = (datetime.now() - start_time).total_seconds()
+                _log_diagnostic(
+                    status="url_error",
+                    elapsed_s=elapsed,
+                    usage=None,
+                    reasoning_chars=len(reasoning_text),
+                    reasoning_excerpt=reasoning_text[:4000],
+                    content_excerpt="",
+                    prompt_chars=len(prompt),
+                    finding_excerpt=finding.get("issue", "")[:200],
+                    attempt=attempt,
+                )
+                return None
+
+            except TimeoutError:
+                elapsed = (datetime.now() - start_time).total_seconds()
+                _log_diagnostic(
+                    status="timeout",
+                    elapsed_s=elapsed,
+                    usage=None,
+                    reasoning_chars=0,
+                    reasoning_excerpt="",
+                    content_excerpt="",
+                    prompt_chars=len(prompt),
+                    finding_excerpt=finding.get("issue", "")[:200],
+                    attempt=attempt,
+                )
                 return None
 
     # First attempt
-    scores_data = _call_judge(prompt)
+    scores_data = _call_judge(prompt, attempt=1)
 
     # Retry once with stricter prompt if empty/unparseable
     if scores_data is None:
         retry_prompt = prompt + "\n\nRespond with ONLY the JSON object."
         payload["messages"] = [{"role": "user", "content": retry_prompt}]
-        scores_data = _call_judge(retry_prompt)
+        scores_data = _call_judge(retry_prompt, attempt=2)
 
     # Final failure
     if scores_data is None:
@@ -897,9 +1024,12 @@ def _rescore_errors(results_path: Path, judge_model: str | None, limit: int) -> 
     and their average scores are recomputed. Reviews are never re-run: the
     findings come from the stored records. A record interrupted by ``limit``
     before its full target set was processed keeps no stamp, so the next pass
-    finishes it. Run this only when no evaluation is writing to the same
-    file. ``limit`` caps how many findings are rescored in total (0 = no
-    cap), which also makes probes cheap.
+    finishes it. Records from removed reviewer/skill eras never render in the
+    matrix, so they are skipped instead of burned on judge calls. Surgical
+    mode likewise skips records stamped with a different judge: re-judging
+    part of such a record would mix judges inside it. Run this only when no
+    evaluation is writing to the same file. ``limit`` caps how many findings
+    are rescored in total (0 = no cap), which also makes probes cheap.
     """
     results = []
     with open(results_path) as f:
@@ -920,21 +1050,28 @@ def _rescore_errors(results_path: Path, judge_model: str | None, limit: int) -> 
     rescored = 0
     still_error = 0
     patched_records = 0
+    skipped_dead = 0
+    skipped_stamped = 0
+    current_models = set(all_models())
     for record in results:
         reviewer = record.get("model")
+        skill = record.get("skill", "none")
         effective = judge_model or reviewer
         findings = record.get("findings", [])
         uniform = bool(judge_model) and record.get("judge_model") != judge_model
+        if reviewer not in current_models or (skill != "none" and skill not in current_models):
+            # Removed reviewer/skill eras never render in the matrix; rescoring
+            # them is wasted judge calls.
+            skipped_dead += 1
+            continue
         if not judge_model:
             stamped = record.get("judge_model")
             if stamped and stamped != effective:
-                print(
-                    f"error: {reviewer}/{record.get('skill')} is stamped judge={stamped}, "
-                    f"but a surgical rescore would use judge={effective}; "
-                    f"pass --judge-model {stamped} to stay consistent",
-                    file=sys.stderr,
-                )
-                sys.exit(2)
+                # Re-judging part of a record scored by another judge would
+                # mix judges inside the record; leave the decision to the
+                # owner (uniform pass or a targeted --judge-model run).
+                skipped_stamped += 1
+                continue
         if uniform:
             targets = list(range(len(findings)))
         else:
@@ -991,13 +1128,20 @@ def _rescore_errors(results_path: Path, judge_model: str | None, limit: int) -> 
     if judge_model:
         print(f"  uniform judge: {judge_model} (records not stamped with it were fully re-judged)")
     print(f"  findings still erroring: {still_error}")
+    if skipped_dead:
+        print(f"  skipped {skipped_dead} record(s) from removed reviewer/skill eras")
+    if skipped_stamped:
+        print(
+            f"  skipped {skipped_stamped} record(s) stamped with a different judge "
+            "(surgical rescore would mix judges)"
+        )
 
 
 def _run_codebase_mode(args) -> None:
     """Run codebase-mode evaluation: one record per (model, skill) pair.
 
     Clones antirez/smallchat, builds full-codebase prompts, matches findings
-    against data/benchmark.jsonl. Output goes to data/eval_results_codebase.jsonl
+    against data/eval/benchmark.jsonl. Output goes to data/eval/eval_results_codebase.jsonl
     unless --out is given.
     """
     _ensure_smallchat()
@@ -1186,7 +1330,7 @@ Examples:
         "--out",
         type=str,
         default=None,
-        help=("Path to output results JSONL file. Default: data/eval_results_codebase.jsonl."),
+        help=("Path to output results JSONL file. Default: data/eval/eval_results_codebase.jsonl."),
     )
     parser.add_argument(
         "--no-judge",

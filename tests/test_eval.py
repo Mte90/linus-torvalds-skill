@@ -126,26 +126,13 @@ class TestScoreFindingWithJudge:
         assert result["justification"] == 0
         assert result["actionability"] == 0
 
-    def test_null_content_returns_zeros(self, monkeypatch):
+    def test_null_content_returns_zeros(self, monkeypatch, tmp_path):
         """Regression: API returning content:null yields zeros instead of crashing."""
-        import json as json_lib
-        import urllib.request
 
+        monkeypatch.setenv("JUDGE_DEBUG_LOG", str(tmp_path / "debug.jsonl"))
         monkeypatch.setattr("torvalds_skill.config.API_KEY", "sk-test")
 
-        raw = json_lib.dumps({"choices": [{"message": {"content": None}}]}).encode()
-
-        class FakeResp:
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *args):
-                return False
-
-            def read(self):
-                return raw
-
-        monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=None: FakeResp())
+        monkeypatch.setattr("scripts.run_eval._post_judge_stream", lambda payload, timeout: ("", ""))
 
         finding = {"file": "server.c", "line": 100, "severity": "CRITICAL"}
         result = score_finding_with_judge(finding, None, "gpt-oss-120b", no_judge=False)
@@ -230,27 +217,11 @@ End of report."""
 class TestJudgeErrorHandling:
     """Tests for judge error handling and retry logic."""
 
-    def test_double_failure_sets_judge_error(self, monkeypatch):
+    def test_double_failure_sets_judge_error(self, monkeypatch, tmp_path):
         """Test that double failure (after retry) sets judge_error:true."""
-        import json as json_lib
-        import urllib.request
 
+        monkeypatch.setenv("JUDGE_DEBUG_LOG", str(tmp_path / "debug.jsonl"))
         monkeypatch.setattr("torvalds_skill.config.API_KEY", "sk-test")
-
-        # Both attempts return invalid JSON
-        raw = json_lib.dumps({"choices": [{"message": {"content": "not json"}}]}).encode()
-
-        class FakeResp:
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *args):
-                return False
-
-            def read(self):
-                return raw
-
-        monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=None: FakeResp())
 
         finding = {"file": "server.c", "line": 100, "severity": "CRITICAL", "diff_text": "+test"}
         result = score_finding_with_judge(finding, None, "gpt-oss-120b", no_judge=False)
@@ -258,47 +229,24 @@ class TestJudgeErrorHandling:
         assert result["accuracy"] == 0
         assert result["judge_error"] is True
 
-    def test_retry_then_success(self, monkeypatch):
+    def test_retry_then_success(self, monkeypatch, tmp_path):
         """Test that retry on first failure succeeds on second attempt."""
-        import json as json_lib
-        import urllib.request
 
+        monkeypatch.setenv("JUDGE_DEBUG_LOG", str(tmp_path / "debug.jsonl"))
         monkeypatch.setattr("torvalds_skill.config.API_KEY", "sk-test")
 
         call_count = [0]
 
-        def fake_urlopen(req, timeout=None):
+        def fake_post_judge_stream(payload, timeout):
             call_count[0] += 1
             if call_count[0] == 1:
                 # First call returns invalid
-                raw = json_lib.dumps({"choices": [{"message": {"content": "bad"}}]}).encode()
+                return "bad", ""
             else:
                 # Second call (retry) returns valid JSON
-                raw = json_lib.dumps(
-                    {
-                        "choices": [
-                            {
-                                "message": {
-                                    "content": '{"accuracy": 2, "prioritization": 1, "justification": 2, "actionability": 1}'
-                                }
-                            }
-                        ]
-                    }
-                ).encode()
+                return '{"accuracy": 2, "prioritization": 1, "justification": 2, "actionability": 1}', ""
 
-            class FakeResp:
-                def __enter__(self):
-                    return self
-
-                def __exit__(self, *args):
-                    return False
-
-                def read(self):
-                    return raw
-
-            return FakeResp()
-
-        monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
+        monkeypatch.setattr("scripts.run_eval._post_judge_stream", fake_post_judge_stream)
 
         finding = {"file": "server.c", "line": 100, "severity": "CRITICAL", "diff_text": "+test"}
         result = score_finding_with_judge(finding, None, "gpt-oss-120b", no_judge=False)
@@ -309,29 +257,16 @@ class TestJudgeErrorHandling:
 
     def test_unparseable_content_is_not_cached(self, monkeypatch, tmp_path):
         """Judge garbage must not enter the cache: it would poison future retries."""
-        import json as json_lib
-        import urllib.request
 
         import torvalds_skill.cache as cache_module
 
+        monkeypatch.setenv("JUDGE_DEBUG_LOG", str(tmp_path / "debug.jsonl"))
         monkeypatch.setenv("CACHE_ENABLED", "1")
         monkeypatch.setenv("CACHE_PATH", str(tmp_path / "cache.jsonl"))
         cache_module.reset_cache()
         monkeypatch.setattr("torvalds_skill.config.API_KEY", "sk-test")
 
-        raw = json_lib.dumps({"choices": [{"message": {"content": "not json"}}]}).encode()
-
-        class FakeResp:
-            def __enter__(self):
-                return self
-
-            def __exit__(self, *args):
-                return False
-
-            def read(self):
-                return raw
-
-        monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=None: FakeResp())
+        monkeypatch.setattr("scripts.run_eval._post_judge_stream", lambda payload, timeout: ("not json", ""))
 
         finding = {"file": "server.c", "line": 100, "severity": "CRITICAL", "diff_text": "+test"}
         result = score_finding_with_judge(finding, None, "gpt-oss-120b", no_judge=False)
@@ -344,10 +279,10 @@ class TestJudgeErrorHandling:
     def test_successful_content_is_cached(self, monkeypatch, tmp_path):
         """A parsed judge response is stored so interrupted runs can resume."""
         import json as json_lib
-        import urllib.request
 
         import torvalds_skill.cache as cache_module
 
+        monkeypatch.setenv("JUDGE_DEBUG_LOG", str(tmp_path / "debug.jsonl"))
         cache_file = tmp_path / "cache.jsonl"
         monkeypatch.setenv("CACHE_ENABLED", "1")
         monkeypatch.setenv("CACHE_PATH", str(cache_file))
@@ -355,9 +290,27 @@ class TestJudgeErrorHandling:
         monkeypatch.setattr("torvalds_skill.config.API_KEY", "sk-test")
 
         scores = {"accuracy": 2, "prioritization": 1, "justification": 3, "actionability": 4}
-        raw = json_lib.dumps(
-            {"choices": [{"message": {"content": json_lib.dumps(scores)}}]}
-        ).encode()
+        monkeypatch.setattr("scripts.run_eval._post_judge_stream", lambda payload, timeout: (json_lib.dumps(scores), ""))
+
+        finding = {"file": "server.c", "line": 100, "severity": "CRITICAL", "diff_text": "+test"}
+        result = score_finding_with_judge(finding, None, "gpt-oss-120b", no_judge=False)
+
+        assert result["accuracy"] == 2
+        assert cache_file.exists() and cache_file.read_text().strip() != ""
+        cache_module.reset_cache()
+
+
+class TestJudgeDebugLog:
+    """Tests for judge call debug logging."""
+
+    def test_unparseable_response_logs_debug_entry(self, monkeypatch, tmp_path):
+        """Unparseable judge output must log to debug JSONL with status='unparseable'."""
+        import json as json_lib
+
+        monkeypatch.setenv("JUDGE_DEBUG_LOG", str(tmp_path / "debug.jsonl"))
+        monkeypatch.setattr("torvalds_skill.config.API_KEY", "sk-test")
+
+        raw = json_lib.dumps({"choices": [{"message": {"content": "not json"}}]}).encode()
 
         class FakeResp:
             def __enter__(self):
@@ -369,14 +322,84 @@ class TestJudgeErrorHandling:
             def read(self):
                 return raw
 
-        monkeypatch.setattr(urllib.request, "urlopen", lambda req, timeout=None: FakeResp())
+        monkeypatch.setattr("scripts.run_eval._post_judge_stream", lambda payload, timeout: ("not json", ""))
 
-        finding = {"file": "server.c", "line": 100, "severity": "CRITICAL", "diff_text": "+test"}
+        finding = {"file": "server.c", "line": 100, "severity": "CRITICAL", "diff_text": "+test", "issue": "Test issue"}
+        result = score_finding_with_judge(finding, None, "gpt-oss-120b", no_judge=False)
+
+        assert result["judge_error"] is True
+        debug_log = tmp_path / "debug.jsonl"
+        assert debug_log.exists()
+        lines = debug_log.read_text().strip().split("\n")
+        assert len(lines) == 2  # One entry per attempt
+        # Check first attempt
+        entry = json_lib.loads(lines[0])
+        assert entry["status"] == "unparseable"
+        assert entry["attempt"] == 1
+        assert entry["finding_excerpt"] == "Test issue"
+        assert entry["prompt_chars"] > 0
+        # Check second attempt
+        entry2 = json_lib.loads(lines[1])
+        assert entry2["status"] == "unparseable"
+        assert entry2["attempt"] == 2
+
+    def test_http_error_logs_debug_entry(self, monkeypatch, tmp_path):
+        """HTTP errors must log to debug JSONL with status='http_error'."""
+        import json as json_lib
+        import urllib.error
+
+        monkeypatch.setenv("JUDGE_DEBUG_LOG", str(tmp_path / "debug.jsonl"))
+        monkeypatch.setattr("torvalds_skill.config.API_KEY", "sk-test")
+
+        def fake_post_judge_stream(payload, timeout):
+            raise urllib.error.HTTPError("http://test", 500, "Error", {}, None)
+
+        monkeypatch.setattr("scripts.run_eval._post_judge_stream", fake_post_judge_stream)
+
+        finding = {"file": "server.c", "line": 100, "severity": "CRITICAL", "diff_text": "+test", "issue": "Test issue"}
+        score_finding_with_judge(finding, None, "gpt-oss-120b", no_judge=False)
+
+        debug_log = tmp_path / "debug.jsonl"
+        assert debug_log.exists()
+        lines = debug_log.read_text().strip().split("\n")
+        assert len(lines) == 2  # One entry per attempt
+        # Check first attempt
+        entry = json_lib.loads(lines[0])
+        assert entry["status"] == "http_error"
+        assert entry["attempt"] == 1
+        assert entry["finding_excerpt"] == "Test issue"
+        assert entry["prompt_chars"] > 0
+        # Check second attempt
+        entry2 = json_lib.loads(lines[1])
+        assert entry2["status"] == "http_error"
+        assert entry2["attempt"] == 2
+
+    def test_ok_status_logs_debug_entry(self, monkeypatch, tmp_path):
+        """Successful judge calls must log to debug JSONL with status='ok'."""
+        import json as json_lib
+
+        monkeypatch.setenv("JUDGE_DEBUG_LOG", str(tmp_path / "debug.jsonl"))
+        monkeypatch.setattr("torvalds_skill.config.API_KEY", "sk-test")
+
+        valid_scores = {"accuracy": 2, "prioritization": 1, "justification": 2, "actionability": 1}
+        reasoning = "This finding correctly identifies a security vulnerability in the buffer handling code."
+        monkeypatch.setattr("scripts.run_eval._post_judge_stream", lambda payload, timeout: (json_lib.dumps(valid_scores), reasoning))
+
+        finding = {"file": "server.c", "line": 100, "severity": "CRITICAL", "diff_text": "+test", "issue": "Test issue"}
         result = score_finding_with_judge(finding, None, "gpt-oss-120b", no_judge=False)
 
         assert result["accuracy"] == 2
-        assert cache_file.exists() and cache_file.read_text().strip() != ""
-        cache_module.reset_cache()
+        debug_log = tmp_path / "debug.jsonl"
+        assert debug_log.exists()
+        lines = debug_log.read_text().strip().split("\n")
+        assert len(lines) == 1  # One entry for successful call
+        entry = json_lib.loads(lines[0])
+        assert entry["status"] == "ok"
+        assert entry["attempt"] == 1
+        assert entry["reasoning_chars"] == len(reasoning)
+        assert entry["reasoning_excerpt"] == reasoning
+        assert entry["content_excerpt"] == json_lib.dumps(valid_scores)[:500]
+        assert entry["prompt_chars"] > 0
 
 
 class TestValidateRecord:
@@ -739,32 +762,31 @@ class TestCrossPairsAndStatusCells:
 
     def test_status_cells_single_model_cross_spans_all_skills(self):
         """Test that status table cells for single model filter span all skills in cross mode."""
-        models_filter = ["glm5.2"]
+        models_filter = ["glm5.3"]
 
         cells = _status_cells(models_filter, cross_mode=True)
 
-        # Should have exactly 5 cells (glm5.2 × all other models)
-        assert len(cells) == 5
-        # All cells should have glm5.2 as model (first element)
-        assert all(m == "glm5.2" for m, _ in cells)
+        # Should have exactly 4 cells (glm5.3 × all other models, excluding self)
+        assert len(cells) == 4
+        # All cells should have glm5.3 as model (first element)
+        assert all(m == "glm5.3" for m, _ in cells)
         # No diagonal cells
         assert all(m != s for m, s in cells)
-        # Should span all other 5 skills
+        # Should span all other 4 skills (excluding glm5.3 itself)
         skills = [s for _, s in cells]
         assert set(skills) == {
             "gpt-oss-120b",
             "mistral-small-4-119b",
-            "glm5.3",
             "deepseek-v4.1-flash",
             "qwen3.8-27b",
         }
 
     def test_cross_pairs_with_skills_filter_spans_only_selected_skills(self):
         """Test that skills_filter restricts skill sources in cross pairs."""
-        pairs = _cross_pairs(["qwen3.8-27b"], skills_filter=["glm5.2", "mistral-small-4-119b"])
+        pairs = _cross_pairs(["qwen3.8-27b"], skills_filter=["glm5.3", "mistral-small-4-119b"])
 
         assert pairs == [
-            ("qwen3.8-27b", "glm5.2"),
+            ("qwen3.8-27b", "glm5.3"),
             ("qwen3.8-27b", "mistral-small-4-119b"),
         ]
 
@@ -798,7 +820,7 @@ class TestReasoningOnlyFallback:
     def _patch_profile(self, monkeypatch):
         profile = MagicMock()
         profile.review_timeout = 60
-        profile.review_max_tokens = 16000
+        profile.review_max_tokens = 32000
         profile.reasoning = True
         profile.prompt_budget_chars = 999999
         monkeypatch.setattr("scripts.run_eval.get_profile", lambda model: profile)
@@ -839,7 +861,7 @@ class TestReasoningOnlyFallback:
         # 3 single-call attempts (base, x1.5, x2 budget) + 5 chunk files x 2
         # attempts each (all raise)
         assert len(calls) == 3 + len(SMALLCHAT_FILES) * 2
-        assert [c.get("max_tokens") for c in calls[:3]] == [None, 24000, 32000]
+        assert [c.get("max_tokens") for c in calls[:3]] == [None, 48000, 64000]
         assert result is None
 
     def test_reasoning_only_triggers_chunked_fallback(self, monkeypatch):

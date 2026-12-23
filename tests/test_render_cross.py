@@ -29,7 +29,7 @@ class TestLatestRecords:
     """Newest record per (model, skill, rep) wins; everything else is history."""
 
     def test_newest_record_wins(self):
-        older = {"model": "m", "skill": "s", "rep": 0, "judge_model": "glm5.2"}
+        older = {"model": "m", "skill": "s", "rep": 0, "judge_model": "legacy-model"}
         newer = {"model": "m", "skill": "s", "rep": 0, "judge_model": "glm5.3"}
         assert latest_records([older, newer]) == [newer]
 
@@ -101,33 +101,33 @@ class TestGroupResultsByPairing:
     def test_diagonal_records_default_skill_to_model(self):
         results = [
             {"model": "gpt-oss-120b", "diff_id": "DIFF-001"},
-            {"model": "glm5.2", "diff_id": "DIFF-002"},
+            {"model": "legacy-model", "diff_id": "DIFF-002"},
         ]
         grouped = group_results_by_pairing(results)
         assert ("gpt-oss-120b", "gpt-oss-120b") in grouped
-        assert ("glm5.2", "glm5.2") in grouped
+        assert ("legacy-model", "legacy-model") in grouped
         assert len(grouped[("gpt-oss-120b", "gpt-oss-120b")]) == 1
-        assert len(grouped[("glm5.2", "glm5.2")]) == 1
+        assert len(grouped[("legacy-model", "legacy-model")]) == 1
 
     def test_cross_records_use_explicit_skill(self):
         results = [
-            {"model": "gpt-oss-120b", "skill": "glm5.2", "diff_id": "DIFF-001"},
+            {"model": "gpt-oss-120b", "skill": "legacy-model", "diff_id": "DIFF-001"},
             {"model": "mistral", "skill": "qwen3.8-27b", "diff_id": "DIFF-002"},
         ]
         grouped = group_results_by_pairing(results)
-        assert ("gpt-oss-120b", "glm5.2") in grouped
+        assert ("gpt-oss-120b", "legacy-model") in grouped
         assert ("mistral", "qwen3.8-27b") in grouped
         assert ("gpt-oss-120b", "gpt-oss-120b") not in grouped
 
     def test_mixed_diagonal_and_cross(self):
         results = [
             {"model": "gpt-oss-120b", "diff_id": "D1"},
-            {"model": "gpt-oss-120b", "skill": "glm5.2", "diff_id": "D2"},
+            {"model": "gpt-oss-120b", "skill": "legacy-model", "diff_id": "D2"},
             {"model": "gpt-oss-120b", "diff_id": "D3"},
         ]
         grouped = group_results_by_pairing(results)
         assert len(grouped[("gpt-oss-120b", "gpt-oss-120b")]) == 2
-        assert len(grouped[("gpt-oss-120b", "glm5.2")]) == 1
+        assert len(grouped[("gpt-oss-120b", "legacy-model")]) == 1
 
 
 class TestComputeCellMetrics:
@@ -505,10 +505,10 @@ class TestStampJudgeModel:
                 {"model": "b", "skill": "a", "scores": {"accuracy": 1.0}},
             ],
         )
-        _stamp_judge_model(path, "glm5.2")
+        _stamp_judge_model(path, "legacy-model")
 
         records = self._load(path)
-        assert all(r["judge_model"] == "glm5.2" for r in records)
+        assert all(r["judge_model"] == "legacy-model" for r in records)
         # Scores must be untouched: stamping records provenance, it does not re-judge.
         assert [r["scores"]["accuracy"] for r in records] == [2.0, 1.0]
 
@@ -517,13 +517,13 @@ class TestStampJudgeModel:
             tmp_path,
             [{"model": "a", "skill": "none", "rep": 2, "refused": True, "findings": []}],
         )
-        _stamp_judge_model(path, "glm5.2")
+        _stamp_judge_model(path, "legacy-model")
 
         record = self._load(path)[0]
         assert record["skill"] == "none"
         assert record["rep"] == 2
         assert record["refused"] is True
-        assert record["judge_model"] == "glm5.2"
+        assert record["judge_model"] == "legacy-model"
 
     def test_never_overwrites_a_different_judge(self, tmp_path):
         path = self._write(
@@ -533,17 +533,17 @@ class TestStampJudgeModel:
                 {"model": "b", "skill": "b"},
             ],
         )
-        _stamp_judge_model(path, "glm5.2")
+        _stamp_judge_model(path, "legacy-model")
 
         records = self._load(path)
         assert records[0]["judge_model"] == "qwen3.8-27b"
-        assert records[1]["judge_model"] == "glm5.2"
+        assert records[1]["judge_model"] == "legacy-model"
 
     def test_is_idempotent(self, tmp_path):
         path = self._write(tmp_path, [{"model": "a", "skill": "a"}])
-        _stamp_judge_model(path, "glm5.2")
-        _stamp_judge_model(path, "glm5.2")
-        assert self._load(path)[0]["judge_model"] == "glm5.2"
+        _stamp_judge_model(path, "legacy-model")
+        _stamp_judge_model(path, "legacy-model")
+        assert self._load(path)[0]["judge_model"] == "legacy-model"
 
     def test_requires_a_judge_name(self, tmp_path, capsys):
         path = self._write(tmp_path, [{"model": "a", "skill": "a"}])
@@ -555,7 +555,7 @@ class TestStampJudgeModel:
     def test_empty_file_is_reported_not_crashed(self, tmp_path, capsys):
         path = tmp_path / "results.jsonl"
         path.write_text("")
-        _stamp_judge_model(path, "glm5.2")
+        _stamp_judge_model(path, "legacy-model")
         assert "No records found" in capsys.readouterr().out
 
 
@@ -728,7 +728,7 @@ class TestRenderMarkdown:
     def test_empty_matrix_generates_valid_markdown(self, tmp_path):
         """Test that empty matrix generates valid markdown with skeleton structure."""
         cell_data = {}
-        all_models = ["gpt-oss-120b", "glm5.2", "mistral-small-3.2-24b", "qwen3.8-27b"]
+        all_models = ["gpt-oss-120b", "legacy-model", "mistral-small-3.2-24b", "qwen3.8-27b"]
         diff_records = []
         out_path = tmp_path / "test_matrix.md"
         render_markdown(cell_data, all_models, diff_records, out_path)
@@ -1652,6 +1652,11 @@ class TestRescoreErrors:
     def _load(self, path):
         return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
+    @pytest.fixture(autouse=True)
+    def live_models(self, monkeypatch):
+        """Pin the current reviewer set so the live-record filter passes fakes."""
+        monkeypatch.setattr("scripts.run_eval.all_models", lambda: ["a", "b", "c", "glm5.3"])
+
     @pytest.fixture
     def fake_judge(self, monkeypatch):
         calls = []
@@ -1698,18 +1703,21 @@ class TestRescoreErrors:
         assert record["judge_model"] == "a"
         assert fake_judge == ["a"]
 
-    def test_surgical_refuses_to_mix_judges(self, tmp_path, fake_judge):
+    def test_surgical_skips_other_judge_records(self, tmp_path, fake_judge):
+        """Surgical mode skips mismatch-stamped records instead of aborting."""
         path = self._write(tmp_path, [self._record(judge_model="glm5.3")])
-        with pytest.raises(SystemExit):
-            _rescore_errors(path, None, 0)
-        assert self._load(path)[0]["findings"][1]["scores"]["accuracy"] == 2
+        _rescore_errors(path, None, 0)
+
+        record = self._load(path)[0]
+        assert record["findings"][1]["scores"]["accuracy"] == 2
+        assert record["judge_model"] == "glm5.3"
         assert fake_judge == []
 
     def test_uniform_mode_rejudges_stamped_and_unstamped(self, tmp_path, fake_judge):
         path = self._write(
             tmp_path,
             [
-                self._record(model="a", skill="none", judge_model="glm5.2"),
+                self._record(model="a", skill="none", judge_model="legacy-model"),
                 self._record(model="b", skill="b", errors=()),
                 self._record(model="c", skill="glm5.3", judge_model="glm5.3", errors=(1,)),
             ],
@@ -1725,6 +1733,37 @@ class TestRescoreErrors:
         assert records[2]["findings"][1]["scores"]["accuracy"] == 4
         assert len(fake_judge) == 5
 
+    def test_surgical_mixed_file_processes_live_records(self, tmp_path, fake_judge):
+        """Skip list must not block live records in the same pass."""
+        path = self._write(
+            tmp_path,
+            [
+                self._record(judge_model="glm5.3"),
+                self._record(model="b", skill="b", errors=(1,)),
+            ],
+        )
+        _rescore_errors(path, None, 0)
+
+        records = self._load(path)
+        assert records[0]["judge_model"] == "glm5.3"
+        assert fake_judge == ["b"]
+        assert records[1]["findings"][1]["scores"]["accuracy"] == 4
+
+    def test_skips_removed_reviewer_records(self, tmp_path, fake_judge):
+        """Records from removed reviewer eras never render; don't burn calls."""
+        path = self._write(
+            tmp_path,
+            [
+                self._record(model="legacy-model", skill="none", errors=(0,)),
+                self._record(model="b", skill="removed-model", errors=(0,)),
+            ],
+        )
+        _rescore_errors(path, None, 0)
+
+        assert fake_judge == []
+        for record in self._load(path):
+            assert record["findings"][0]["scores"]["judge_error"] is True
+
     def test_limit_caps_attempted_findings(self, tmp_path, fake_judge):
         path = self._write(tmp_path, [self._record(errors=(0, 1))])
         _rescore_errors(path, None, 1)
@@ -1736,7 +1775,7 @@ class TestRescoreErrors:
 
     def test_limit_interrupted_record_keeps_no_stamp(self, tmp_path, fake_judge):
         """A limit-cut record keeps no judge stamp, so the next pass finishes it."""
-        path = self._write(tmp_path, [self._record(judge_model="glm5.2")])
+        path = self._write(tmp_path, [self._record(judge_model="legacy-model")])
         _rescore_errors(path, "glm5.3", 1)
 
         record = self._load(path)[0]

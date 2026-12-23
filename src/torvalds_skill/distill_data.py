@@ -99,7 +99,7 @@ def load_interview_data(project_root: Path) -> str:
 def load_interlocutor_variation_data(project_root: Path) -> str:
     """Load interlocutor and variation data from JSONL files.
 
-    Reads data/interlocutor.jsonl (recipient classification) and
+    Reads data/interviews/interlocutor.jsonl (recipient classification) and
     data/variation.jsonl (tone variation) and formats them into a prompt section.
 
     Returns the concatenated string, or empty string if files don't exist.

@@ -20,8 +20,8 @@ from typing import Any
 ATOM_NS = "{http://www.w3.org/2005/Atom}"
 LORE_BASE = "https://lore.kernel.org/all/"
 USER_AGENT = "git/2.40.0"
-CORPUS_PATH = Path("data/corpus.jsonl")
-OUTPUT_PATH = Path("data/heldout_reviews.jsonl")
+CORPUS_PATH = Path("data/corpus/corpus.jsonl")
+OUTPUT_PATH = Path("data/eval/heldout_reviews.jsonl")
 DATE_RANGE = "d:20260803..20261030"
 TORVALDS_QUERY = f"f:torvalds@linux-foundation.org+AND+{DATE_RANGE}"
 MIN_DIFF_LINES = 20

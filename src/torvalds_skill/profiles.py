@@ -186,7 +186,7 @@ def _load_toml_profile(model_name: str) -> ModelProfile | None:
     """Load profile from profiles.toml if present using stdlib tomllib.
 
     TOML structure:
-    [profiles.glm5.2]
+    [profiles.glm5.3]
     reasoning = true
     timeout = 900
     max_tokens = 32000
@@ -207,8 +207,8 @@ def _load_toml_profile(model_name: str) -> ModelProfile | None:
         if model_name in profiles_section:
             profile_data = profiles_section[model_name]
         else:
-            # Dotted model names (e.g. "glm5.2") may be parsed as nested
-            # TOML: [profiles.glm5.2] → profiles["glm5"]["2"]
+            # Dotted model names (e.g. "glm5.3") may be parsed as nested
+            # TOML: [profiles.glm5.3] → profiles["glm5"]["3"]
             parts = model_name.split(".")
             if len(parts) == 2:
                 nested = profiles_section.get(parts[0], {})

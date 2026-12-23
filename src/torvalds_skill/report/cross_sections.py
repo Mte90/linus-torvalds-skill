@@ -248,12 +248,12 @@ def render_header_about(
     lines.append("# Cross-Model Evaluation Matrix\n")
     if codebase_mode:
         lines.append(
-            f"Source: full SmallChat review ([data/eval_results_codebase.jsonl](data/eval_results_codebase.jsonl)) scored against "
-            f"{len(diff_records)} ground-truth bugs from [benchmark.jsonl](data/benchmark.jsonl).\n"
+            f"Source: full SmallChat review ([data/eval/eval_results_codebase.jsonl](data/eval/eval_results_codebase.jsonl)) scored against "
+            f"{len(diff_records)} ground-truth bugs from [benchmark.jsonl](data/eval/benchmark.jsonl).\n"
         )
     else:
         lines.append(
-            "Diagonal data from `data/eval_results.jsonl`, cross-data from `data/eval_results_cross.jsonl`.\n"
+            "Diagonal data from `data/eval/eval_results.jsonl`, cross-data from `data/eval/eval_results_cross.jsonl`.\n"
         )
         lines.append(
             f"Dataset: {len(diff_records)} diff scenarios = {stats.buggy_count} buggy, {stats.clean_count} clean "

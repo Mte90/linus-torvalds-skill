@@ -73,9 +73,9 @@ class TestGetProfile:
 
     def test_case_insensitive_model_name(self):
         """Model name lookup should be case-insensitive."""
-        profile1 = get_profile("glm5.2")
-        profile2 = get_profile("GLM5.2")
-        profile3 = get_profile("Glm5.2")
+        profile1 = get_profile("glm5.3")
+        profile2 = get_profile("GLM5.3")
+        profile3 = get_profile("Glm5.3")
         assert profile1 == profile2 == profile3
 
     def test_env_override(self):
@@ -148,11 +148,10 @@ slow = false
         """Each model has a tuned review_max_tokens. Mistral is capped at 16000
         (60K exhausts the budget on thinking; 16K forces a review in ~19s).
         glm5.3 needs 32000 on chunked reviews: 16K overflowed reasoning even
-        on ~69K chunk prompts (reasoning_only x2, 2026-11-25); glm5.2 passes the
-        same chunks with 32000."""
+        on ~69K chunk prompts (reasoning_only x2, 2026-11-25); glm5.3 needs
+        32000 to keep reasoning bounded."""
         expected = {
             "gpt-oss-120b": None,
-            "glm5.2": 32000,
             "glm5.3": 32000,
             "deepseek-v4.1-flash": 32000,
             "mistral-small-4-119b": 16000,

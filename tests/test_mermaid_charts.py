@@ -26,11 +26,11 @@ class TestGroupedBarChart:
         out = grouped_bar_chart(
             "T",
             "y",
-            ["glm5.2", "gpt-oss-120b"],
+            ["glm5.3", "gpt-oss-120b"],
             [("s", [1.0, 2.0])],
             y_max=2.0,
         )
-        assert 'x-axis ["glm5.2", "gpt-oss-120b"]' in out
+        assert 'x-axis ["glm5.3", "gpt-oss-120b"]' in out
 
     def test_multiple_series_emit_multiple_bar_lines(self):
         out = grouped_bar_chart(

@@ -1,7 +1,7 @@
 """
 calibrate.py — compute severity calibration and decision rules from the moves corpus.
 
-Reads data/moves.jsonl, cleans non-canonical categories/severities, computes:
+Reads data/corpus/moves.jsonl, cleans non-canonical categories/severities, computes:
   - P(severity | category) for each category
   - temporal trends (moves per year, category shifts over time)
   - corpus-level severity distribution
@@ -11,7 +11,7 @@ real statistics rather than LLM judgment.
 
 Usage:
     python -m scripts.calibrate
-    python -m scripts.calibrate --moves data/moves.jsonl --out data/calibration.json
+    python -m scripts.calibrate --moves data/corpus/moves.jsonl --out data/calibration.json
 """
 
 from __future__ import annotations
@@ -21,6 +21,7 @@ import json
 import re
 from collections import Counter, defaultdict
 from pathlib import Path
+from typing import Any
 
 from torvalds_skill.audit import log_decision
 
@@ -318,7 +319,7 @@ def load_moves(moves_path: Path) -> list[dict]:
 
 
 def compute_severity_by_category(moves: list[dict]) -> dict:
-    cat_sev = defaultdict(Counter)
+    cat_sev: dict[str, Counter] = defaultdict(Counter)
     for m in moves:
         cat_sev[m["category"]][m["severity"]] += 1
 
@@ -330,7 +331,7 @@ def compute_severity_by_category(moves: list[dict]) -> dict:
             continue
         dist = {sev: counts.get(sev, 0) for sev in CANONICAL_SEVERITIES}
         percentages = {sev: round(100 * cnt / total, 1) for sev, cnt in dist.items()}
-        dominant = max(dist, key=dist.get)
+        dominant = max(dist, key=lambda k: dist[k])
         result[cat] = {
             "total": total,
             "distribution": dist,
@@ -344,9 +345,9 @@ def compute_severity_by_category(moves: list[dict]) -> dict:
 
 
 def compute_temporal_trends(moves: list[dict]) -> dict:
-    year_cat = defaultdict(Counter)
-    year_sev = defaultdict(Counter)
-    year_total = Counter()
+    year_cat: dict[str, Counter] = defaultdict(Counter)
+    year_sev: dict[str, Counter] = defaultdict(Counter)
+    year_total: Counter = Counter()
 
     for m in moves:
         if m["year"] is None:
@@ -356,7 +357,7 @@ def compute_temporal_trends(moves: list[dict]) -> dict:
         year_total[m["year"]] += 1
 
     years = sorted(year_total.keys())
-    result = {
+    result: dict[str, Any] = {
         "year_range": [years[0], years[-1]] if years else [],
         "total_per_year": {str(y): year_total[y] for y in years},
         "top_category_per_year": {},
@@ -364,8 +365,8 @@ def compute_temporal_trends(moves: list[dict]) -> dict:
     }
 
     for y in years:
-        top_cat = year_cat[y].most_common(1)[0][0]
-        result["top_category_per_year"][str(y)] = top_cat
+        top_cat = year_cat[y].most_common(1)[0]
+        result["top_category_per_year"][str(y)] = top_cat[0]
         total = year_total[y]
         rejects = year_sev[y].get("reject", 0)
         result["reject_rate_per_year"][str(y)] = round(100 * rejects / total, 1)
@@ -430,14 +431,14 @@ def main():
     parser.add_argument(
         "--moves",
         type=Path,
-        default=Path("data/moves.jsonl"),
-        help="Path to moves.jsonl (default: data/moves.jsonl)",
+        default=Path("data/corpus/moves.jsonl"),
+        help="Path to moves.jsonl (default: data/corpus/moves.jsonl)",
     )
     parser.add_argument(
         "--out",
         type=Path,
-        default=Path("data/calibration.json"),
-        help="Output path (default: data/calibration.json)",
+        default=Path("data/eval/calibration.json"),
+        help="Output path (default: data/eval/calibration.json)",
     )
     args = parser.parse_args()
 

@@ -142,7 +142,7 @@ def generate_markdown(
         model_names: List of model names. If None, defaults to hardcoded list.
         trigger_effectiveness: Dict mapping model_name -> trigger effectiveness metrics
             (from analyze_trigger_effectiveness). If None, skips this section.
-        benchmark_records: List of benchmark records from data/benchmark.jsonl. If None, skips benchmark section.
+        benchmark_records: List of benchmark records from data/eval/benchmark.jsonl. If None, skips benchmark section.
         benchmark_metrics: Dict mapping finding_key -> benchmark metrics (from compute_benchmark_metrics).
     """
     # Generate stakeholder scorecard
@@ -152,7 +152,7 @@ def generate_markdown(
 
     # Default model names for backward compatibility
     if model_names is None:
-        model_names = ["gpt-oss-120b", "glm5.2", "mistral", "qwen3.8-27b"]
+        model_names = ["gpt-oss-120b", "mistral", "qwen3.8-27b"]
     lines = []
 
     # YAML frontmatter
@@ -286,7 +286,7 @@ def generate_markdown(
     skill_files = {}
     for model_key in (
         "gpt-oss-120b",
-        "glm5.2",
+        "glm5.3",
         "glm5.3",
         "deepseek-v4.1-flash",
         "mistral-small-4-119b",
@@ -298,7 +298,6 @@ def generate_markdown(
         skill_files[display_key] = f"[{rel}]({rel})"
     severity_calib = {
         "gpt-oss-120b": "balanced",
-        "glm5.2": "downgrade ONLY style/docs borderline, never correctness/error-handling",
         "glm5.3": "none measured",
         "deepseek-v4.1-flash": "none measured",
         "mistral": "under-rates → upgrade borderline",
@@ -1070,7 +1069,7 @@ def generate_markdown(
         lines.append("")
         # Change 8: Benchmark provenance - state arm and dedup usage
         lines.append(
-            f"Skill impact on the curated SmallChat dataset ({len(benchmark_records)} records in [data/benchmark.jsonl](data/benchmark.jsonl)) — "
+            f"Skill impact on the curated SmallChat dataset ({len(benchmark_records)} records in [data/eval/benchmark.jsonl](data/eval/benchmark.jsonl)) — "
             ""
             "Arm: with-skill reviews. Counts use deduped findings."
         )

@@ -271,8 +271,8 @@ def stage_run(sample_size: int, workers: int):
     # Calibrate from email moves before distill
     from scripts.calibrate import build_calibration
 
-    moves_path = Path("data/moves.jsonl")
-    calib_path = Path("data/calibration.json")
+    moves_path = Path("data/corpus/moves.jsonl")
+    calib_path = Path("data/eval/calibration.json")
     if moves_path.exists():
         calibration = build_calibration(moves_path)
         calib_path.write_text(
@@ -292,32 +292,32 @@ def stage_interviews_pipeline(model: str | None = None, resume: bool = False):
 
     # Step 1: Classify interviews
     print("Step 1/4: Classifying interviews...")
-    classified_count = classify_interviews("data/interviews/", "data/interviews_classified.jsonl")
+    classified_count = classify_interviews("data/interviews/", "data/interviews/interviews_classified.jsonl")
     print(f"  Classified {classified_count} passages")
 
     # Step 2: Extract moves from interviews
     print("Step 2/4: Extracting interview moves...")
     extracted_count = extract_interviews(
-        "data/interviews_classified.jsonl", "data/interview_moves.jsonl", model=model
+        "data/interviews/interviews_classified.jsonl", "data/interviews/interview_moves.jsonl", model=model
     )
     print(f"  Extracted {extracted_count} moves")
 
     # Step 3: Cluster interviews with email moves
     print("Step 3/4: Clustering interviews...")
     pattern_count = cluster_interviews(
-        "data/moves.jsonl", "data/interview_moves.jsonl", "data/patterns.json"
+        "data/corpus/moves.jsonl", "data/interviews/interview_moves.jsonl", "data/eval/patterns.json"
     )
     print(f"  Generated {pattern_count} patterns")
 
     # Step 4: Calibrate interviews
     print("Step 4/4: Calibrating interviews...")
-    calibrate_interviews("data/moves.jsonl", "data/interview_moves.jsonl", "data/calibration.json")
+    calibrate_interviews("data/corpus/moves.jsonl", "data/interviews/interview_moves.jsonl", "data/eval/calibration.json")
     print("  Calibration complete")
 
 
 def stage_classify_interviews():
     """Run classify_interviews stage."""
-    count = classify_interviews("data/interviews/", "data/interviews_classified.jsonl")
+    count = classify_interviews("data/interviews/", "data/interviews/interviews_classified.jsonl")
     print(f"Classified {count} passages")
 
 
@@ -327,7 +327,7 @@ def stage_extract_interviews(model: str | None = None, resume: bool = False):
     if model is None:
         model = config.MODEL
     count = extract_interviews(
-        "data/interviews_classified.jsonl", "data/interview_moves.jsonl", model=model
+        "data/interviews/interviews_classified.jsonl", "data/interviews/interview_moves.jsonl", model=model
     )
     print(f"Extracted {count} moves")
 
@@ -335,14 +335,14 @@ def stage_extract_interviews(model: str | None = None, resume: bool = False):
 def stage_cluster_interviews():
     """Run cluster_interviews stage."""
     count = cluster_interviews(
-        "data/moves.jsonl", "data/interview_moves.jsonl", "data/patterns.json"
+        "data/corpus/moves.jsonl", "data/interviews/interview_moves.jsonl", "data/eval/patterns.json"
     )
     print(f"Generated {count} patterns")
 
 
 def stage_calibrate_interviews():
     """Run calibrate_interviews stage."""
-    calibrate_interviews("data/moves.jsonl", "data/interview_moves.jsonl", "data/calibration.json")
+    calibrate_interviews("data/corpus/moves.jsonl", "data/interviews/interview_moves.jsonl", "data/eval/calibration.json")
 
 
 def stage_validate():

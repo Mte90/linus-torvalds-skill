@@ -49,10 +49,10 @@ class TestCLIArgumentParsing:
             assert args.clean_logs is True
 
     def test_models_flag_single(self):
-        """--models glm5.2 should parse to single model set."""
-        with patch.object(run_review.sys, "argv", ["run_review.py", "--models", "glm5.2"]):
+        """--models glm5.3 should parse to single model set."""
+        with patch.object(run_review.sys, "argv", ["run_review.py", "--models", "glm5.3"]):
             args = run_review.parse_args()
-            assert args.models == "glm5.2"
+            assert args.models == "glm5.3"
 
     def test_models_flag_multiple(self):
         """--models gpt-oss-120b,mistral-small-4-119b should parse correctly."""
@@ -75,26 +75,29 @@ class TestCLIArgumentParsing:
         with patch.object(
             run_review.sys,
             "argv",
-            ["run_review.py", "--force", "--models", "glm5.2", "--parallel-models"],
+            ["run_review.py", "--force", "--models", "glm5.3", "--parallel-models"],
         ):
             args = run_review.parse_args()
             assert args.force is True
-            assert args.models == "glm5.2"
+            assert args.models == "glm5.3"
             assert args.parallel_models is True
 
 
 class TestModelConfig:
     """Tests for model configuration."""
 
-    def test_models_dict_has_six_models(self):
-        """MODELS dict should have exactly six models."""
-        assert len(run_review.MODELS) == 6
+    def test_models_dict_has_five_models(self):
+        """MODELS dict should have exactly five models."""
+        assert len(run_review.MODELS) == 5
         assert "gpt-oss-120b" in run_review.MODELS
-        assert "glm5.2" in run_review.MODELS
         assert "glm5.3" in run_review.MODELS
         assert "deepseek-v4.1-flash" in run_review.MODELS
         assert "mistral-small-4-119b" in run_review.MODELS
         assert "qwen3.8-27b" in run_review.MODELS
+
+    def test_glm52_removed(self):
+        """glm5.2 should not be in MODELS dict."""
+        assert "glm5.2" not in run_review.MODELS
 
     def test_gpt_oss_skill_path(self):
         """gpt-oss-120b should point to gpt-oss/skill.md."""
@@ -102,11 +105,11 @@ class TestModelConfig:
 
         assert run_review.MODELS["gpt-oss-120b"] == skill_path("gpt-oss-120b")
 
-    def test_glm52_skill_path(self):
-        """glm5.2 should point to glm/skill.md."""
+    def test_glm53_skill_path(self):
+        """glm5.3 should point to glm/skill.md."""
         from torvalds_skill.skill_paths import skill_path
 
-        assert run_review.MODELS["glm5.2"] == skill_path("glm5.2")
+        assert run_review.MODELS["glm5.3"] == skill_path("glm5.3")
 
     def test_mistral_skill_path(self):
         """mistral-small-4-119b should point to mistral/skill.md."""
@@ -626,7 +629,7 @@ class TestMetricsLogging:
 
         with patch.object(run_review, "REPORT_DIR", report_dir):
             run_review.log_model_metrics(
-                model="glm5.2",
+                model="glm5.3",
                 mode="baseline",
                 started_iso="2026-09-03T10:00:00Z",
                 elapsed_s=0.001,
@@ -895,10 +898,10 @@ class TestModelsFilter:
 
     def test_models_filter_parsing_single(self):
         """Single model filter should parse correctly."""
-        with patch.object(run_review.sys, "argv", ["run_review.py", "--models", "glm5.2"]):
+        with patch.object(run_review.sys, "argv", ["run_review.py", "--models", "glm5.3"]):
             args = run_review.parse_args()
             models_filter = set(m.strip() for m in args.models.split(",") if m.strip())
-            assert models_filter == {"glm5.2"}
+            assert models_filter == {"glm5.3"}
 
     def test_models_filter_parsing_multiple(self):
         """Multiple model filter should parse correctly."""
@@ -950,13 +953,13 @@ class TestDispatchReviews:
         with patch.object(run_review, "REPORT_DIR", report_dir):
             with patch.object(run_review, "BASELINE_DIR", baseline_dir):
                 # Test that models_filter limits which models are dispatched
-                models_filter = {"glm5.2"}
+                models_filter = {"glm5.3"}
                 # The function would normally run reviews, but we're just checking
                 # that the filter is applied correctly in the logic
                 models_to_run = (
                     models_filter if models_filter is not None else set(run_review.MODELS.keys())
                 )
-                assert models_to_run == {"glm5.2"}
+                assert models_to_run == {"glm5.3"}
 
     def test_dispatch_sequential_by_default(self):
         """dispatch_reviews should run sequentially when parallel=False."""

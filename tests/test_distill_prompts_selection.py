@@ -157,7 +157,7 @@ def test_quota_block_states_corpus_facts():
     assert block_start > 0, "APPROVE/SILENCE QUOTAS block not found"
     block = content[block_start : block_start + 900]
 
-    # Corpus facts from data/moves.jsonl: 2,685 approve (7%), 7,723 discussion (20%).
+    # Corpus facts from data/corpus/moves.jsonl: 2,685 approve (7%), 7,723 discussion (20%).
     assert "2,685" in block and "(7%)" in block
     assert "7,723" in block and "(20%)" in block
     # The comment-style derivation lines were prompt text, not Python comments; they are gone.
@@ -201,7 +201,7 @@ def test_approve_floor_in_distill():
     content = distill_path.read_text(encoding="utf-8")
 
     assert "APPROVE_DISCUSSION_FLOOR = 0.20" in content
-    assert "derived from data/moves.jsonl" in content
+    assert "derived from data/corpus/moves.jsonl" in content
 
 
 def _patterns(severity: str, count: int) -> list[dict]:

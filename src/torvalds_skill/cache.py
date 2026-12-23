@@ -35,7 +35,7 @@ def _get_cache_enabled() -> bool:
 
 def _get_cache_path() -> Path:
     """Get cache file path from environment or default."""
-    return Path(os.environ.get("CACHE_PATH", "data/unified_cache.jsonl"))
+    return Path(os.environ.get("CACHE_PATH", "data/cache/unified_cache.jsonl"))
 
 
 def _get_cache_ttl_hours() -> int:

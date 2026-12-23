@@ -416,7 +416,7 @@ def run_variation(mbox_path: str, resume: bool = False) -> dict:
 
 @click.command()
 @click.option(
-    "--mbox", default="data/lkml.mbox", help="Path to the mbox file (default: data/lkml.mbox)"
+    "--mbox", default="data/corpus/lkml.mbox", help="Path to the mbox file (default: data/corpus/lkml.mbox)"
 )
 @click.option(
     "--resume",

@@ -55,9 +55,9 @@ GLM5.2 and GLM5.3 are reasoning models. They must keep their thinking phase (nev
 The `data/` directory is gitignored (contains ~192MB mbox, 38K moves, patterns, and calibration). Pre-built data is available on the repository's Releases page.
 
 ### Key Files
-- `data/lkml.mbox` — 31,397 Torvalds emails (192MB)
-- `data/moves.jsonl` — 38,293 extracted review moves
-- `data/patterns.json` — 350 sampled patterns (cluster output, canonical count)
-- `data/calibration.json` — severity calibration stats
-- `data/skip_list.json` — emails that returned 0 moves (skip on re-run)
-- `data/checkpoint.jsonl` — extraction crash-recovery checkpoint
+- `data/corpus/lkml.mbox — 192MB, from NNTP (scripts/fetch_torvalds_mbox.py)
+- `data/corpus/moves.jsonl — 23MB, LLM extraction (~$5-8 to regenerate)
+- `data/eval/patterns.json — 116KB, from cluster stage
+- `data/eval/calibration.json — severity calibration stats
+- `data/eval/skip_list.json — emails that returned 0 moves (skip on re-run)
+- `data/corpus/checkpoint.jsonl — extraction crash-recovery checkpoint

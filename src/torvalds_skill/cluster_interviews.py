@@ -1,7 +1,7 @@
 """
 cluster_interviews.py — merge email and interview moves, sample by category+severity.
 
-Reads both data/moves.jsonl (email) and data/interview_moves.jsonl (interview),
+Reads both data/corpus/moves.jsonl (email) and data/interviews/interview_moves.jsonl (interview),
 flattens into unified moves with source field, performs stratified sampling
 (25 per category × 14 categories = 350 patterns), writes merged patterns.json.
 
@@ -217,9 +217,9 @@ def cluster_interviews(email_moves_path: str, interview_moves_path: str, output_
     """Read email and interview moves, sample by category, write patterns.json.
 
     Args:
-        email_moves_path: Path to data/moves.jsonl
-        interview_moves_path: Path to data/interview_moves.jsonl
-        output_path: Path to write data/patterns.json
+        email_moves_path: Path to data/corpus/moves.jsonl
+        interview_moves_path: Path to data/interviews/interview_moves.jsonl
+        output_path: Path to write data/eval/patterns.json
 
     Returns:
         Count of patterns written
@@ -296,18 +296,18 @@ if __name__ == "__main__":
     )
     parser.add_argument(
         "--email-moves",
-        default="data/moves.jsonl",
-        help="Path to email moves jsonl (default: data/moves.jsonl)",
+        default="data/corpus/moves.jsonl",
+        help="Path to email moves jsonl (default: data/corpus/moves.jsonl)",
     )
     parser.add_argument(
         "--interview-moves",
-        default="data/interview_moves.jsonl",
-        help="Path to interview moves jsonl (default: data/interview_moves.jsonl)",
+        default="data/interviews/interview_moves.jsonl",
+        help="Path to interview moves jsonl (default: data/interviews/interview_moves.jsonl)",
     )
     parser.add_argument(
         "--output",
-        default="data/patterns.json",
-        help="Output patterns.json path (default: data/patterns.json)",
+        default="data/eval/patterns.json",
+        help="Output patterns.json path (default: data/eval/patterns.json)",
     )
 
     args = parser.parse_args()

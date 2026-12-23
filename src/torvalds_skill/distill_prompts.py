@@ -204,7 +204,7 @@ and 7,723 are discussion (20%). The skill MUST capture that side of the method:
 #   - Local-defect: correctness, memory-safety, security, error-handling, concurrency (internal bugs)
 #   - Context (not findings): process, performance, style, testing, documentation, other
 #
-# Corpus mix from data/moves.jsonl (38,293 total moves):
+# Corpus mix from data/corpus/moves.jsonl (38,293 total moves):
 #   Contract-facing: api-stability (2115) + abstraction (3125) + complexity (4306) = 9546
 #   Local-defect: correctness (10459) + memory-safety (453) + security (119) +
 #                 error-handling (847) + concurrency (2044) = 13922

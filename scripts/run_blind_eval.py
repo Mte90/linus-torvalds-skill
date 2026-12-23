@@ -5,7 +5,7 @@ Blind evaluation: review held-out LKML patches with and without skill.
 For each held-out patch, each reviewer model, and each arm (skill / baseline),
 calls the LLM to produce a blind code review. The reviewer never sees Torvalds'
 review — only the patch diff. Results are stored incrementally in
-data/blind_eval_results.jsonl and are resume-safe by (patch_message_id, model, arm).
+data/blind_eval/blind_eval_results.jsonl and are resume-safe by (patch_message_id, model, arm).
 
 Usage:
   python3 scripts/run_blind_eval.py                         # all models, both arms
@@ -217,6 +217,17 @@ def run_review(
     }
 
 
+def resolve_shard(shard_spec: str | None) -> tuple[int, int]:
+    """Return (shard_index, shard_count). No spec means the full, unsharded run."""
+    if not shard_spec:
+        return 0, 1
+    shard_index, shard_count = (int(x) for x in shard_spec.split("/"))
+    if not 0 <= shard_index < shard_count:
+        print(f"error: invalid shard {shard_spec}", file=sys.stderr)
+        sys.exit(1)
+    return shard_index, shard_count
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Blind evaluation harness")
     parser.add_argument(
@@ -231,7 +242,7 @@ def main() -> None:
         "--out",
         type=str,
         default=None,
-        help="Results file (default: data/blind_eval_results.jsonl)",
+        help="Results file (default: data/blind_eval/blind_eval_results.jsonl)",
     )
     parser.add_argument(
         "--shard",
@@ -283,12 +294,7 @@ def main() -> None:
     print(f"Already completed: {len(completed_keys)}", file=sys.stderr)
 
     done = 0
-    shard_index, shard_count = None, 1
-    if args.shard:
-        shard_index, shard_count = (int(x) for x in args.shard.split("/"))
-        if not 0 <= shard_index < shard_count:
-            print(f"error: invalid shard {args.shard}", file=sys.stderr)
-            sys.exit(1)
+    shard_index, shard_count = resolve_shard(args.shard)
 
     for patch_idx, patch in enumerate(patches):
         if patch_idx % shard_count != shard_index:

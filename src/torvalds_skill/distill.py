@@ -67,7 +67,7 @@ DEFAULT_SEVERITY_WEIGHTS = {
 MAX_NITPICK_PROPORTION = 0.15  # ~15% cap
 
 # Approve/discussion sampling floor: the corpus holds 2,685 approve (7%) and 7,723
-# discussion (20%) moves of ~38,000 (derived from data/moves.jsonl); weighting toward
+# discussion (20%) moves of ~38,000 (derived from data/corpus/moves.jsonl); weighting toward
 # reject would otherwise crowd them out of the sample.
 APPROVE_DISCUSSION_FLOOR = 0.20  # minimum share of the sample for approve+discussion
 

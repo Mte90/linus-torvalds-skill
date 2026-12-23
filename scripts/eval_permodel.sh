@@ -28,7 +28,7 @@ python3 -B scripts/run_eval.py --stamp-judge-model glm5.3 2>&1 | tee -a "$LOG"
 python3 -B scripts/run_eval.py --stamp-judge-model glm5.3 --cross 2>&1 | tee -a "$LOG"
 
 # Guard: verify record count before publishing (codebase mode: 6 models x 7 skills = 42)
-TOTAL=$(wc -l < data/eval_results_codebase.jsonl 2>/dev/null || echo 0)
+TOTAL=$(wc -l < data/eval/eval_results_codebase.jsonl 2>/dev/null || echo 0)
 echo "=== Guard: codebase records=$TOTAL ===" | tee -a "$LOG"
 if [ "$TOTAL" -lt 42 ]; then
     echo "GUARD FAILED: incomplete data (total=$TOTAL<42). Reports NOT regenerated." | tee -a "$LOG"

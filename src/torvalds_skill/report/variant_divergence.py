@@ -137,7 +137,7 @@ def main():
     """Main entry point."""
     files = {
         "gpt-oss-120b": _skill_path("gpt-oss-120b"),
-        "glm5.2": _skill_path("glm5.2"),
+        "glm5.3": _skill_path("glm5.3"),
         "mistral": _skill_path("mistral-small-4-119b"),
     }
 
@@ -212,9 +212,8 @@ def main():
 
     # Compare pairs
     pairs = [
-        ("gpt-oss-120b", "glm5.2", all_triggers["gpt-oss-120b"], all_triggers["glm5.2"]),
         ("gpt-oss-120b", "mistral", all_triggers["gpt-oss-120b"], all_triggers["mistral"]),
-        ("glm5.2", "mistral", all_triggers["glm5.2"], all_triggers["mistral"]),
+        ("glm5.3", "mistral", all_triggers["glm5.3"], all_triggers["mistral"]),
     ]
 
     for name_a, name_b, triggers_a, triggers_b in pairs:

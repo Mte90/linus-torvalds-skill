@@ -23,9 +23,9 @@ from pathlib import Path
 from . import config
 from .models import EmailRecord
 
-INTERLOCUTOR_OUTPUT = Path("data/interlocutor.jsonl")
-INTERLOCUTOR_CHECKPOINT = Path("data/interlocutor_checkpoint.jsonl")
-SKIP_LIST_PATH = Path("data/skip_list.json")
+INTERLOCUTOR_OUTPUT = Path("data/interviews/interlocutor.jsonl")
+INTERLOCUTOR_CHECKPOINT = Path("data/interviews/interlocutor_checkpoint.jsonl")
+SKIP_LIST_PATH = Path("data/eval/skip_list.json")
 
 SYSTEM_PROMPT = """\
 You are analyzing a code-review mailing list email to classify recipients and detect behavioral signals.
@@ -215,7 +215,7 @@ def extract_interlocutor(email: EmailRecord) -> dict:
 
 
 def run_interlocutor(
-    mbox_path: str = "data/lkml.mbox",
+    mbox_path: str = "data/corpus/lkml.mbox",
     resume: bool = False,
     checkpoint_interval: int = 1000,
 ):
@@ -389,8 +389,8 @@ def main():
     parser.add_argument(
         "--mbox",
         type=str,
-        default="data/lkml.mbox",
-        help="Path to mbox file (default: data/lkml.mbox)",
+        default="data/corpus/lkml.mbox",
+        help="Path to mbox file (default: data/corpus/lkml.mbox)",
     )
     parser.add_argument(
         "--resume",

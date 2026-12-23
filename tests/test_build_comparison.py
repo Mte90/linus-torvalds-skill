@@ -493,7 +493,7 @@ def test_benchmark_records_match_triggers():
     from torvalds_skill.skill_paths import all_skill_paths
 
     # Load benchmark
-    benchmark_path = Path(__file__).parent.parent / "data" / "benchmark.jsonl"
+    benchmark_path = Path(__file__).parent.parent / "data" / "eval" / "benchmark.jsonl"
     assert benchmark_path.exists(), f"Benchmark not found: {benchmark_path}"
 
     with open(benchmark_path) as f:
@@ -543,7 +543,7 @@ def test_consensus_single_mapping_counts_finding_once():
 
     # Create findings where one finding appears in multiple models
     model_findings = {
-        "glm5.2": [
+        "glm5.3": [
             Finding("CRITICAL", "Memory leak in TCPConnect", "smallchat-server.c:143"),
             Finding("CRITICAL", "Buffer overflow", "smallchat-server.c:200"),
         ],
@@ -608,7 +608,7 @@ def test_calibration_renders_nd_on_zero_denominator():
     # This is tested in comparison_render.py
     # Here we test the data structure
     refusal_metrics = {
-        "glm5.2_skill": {
+        "glm5.3_skill": {
             "clean_fp_rate": 0.0,
             "ambiguous_confidence_error": 0.0,
             "refusal_accuracy": 1.0,
@@ -620,8 +620,8 @@ def test_calibration_renders_nd_on_zero_denominator():
     }
 
     # Verify data structure
-    assert refusal_metrics["glm5.2_skill"]["clean_total"] == 0
-    assert refusal_metrics["glm5.2_skill"]["ambiguous_total"] == 0
+    assert refusal_metrics["glm5.3_skill"]["clean_total"] == 0
+    assert refusal_metrics["glm5.3_skill"]["ambiguous_total"] == 0
 
 
 # ---- New tests for Change 4: Findings (raw) populated ----
@@ -688,7 +688,7 @@ def test_trigger_coverage_excludes_unmatched():
     # This is tested in comparison_render.py
     # Here we verify the data structure
     trigger_coverage = {
-        "glm5.2": {
+        "glm5.3": {
             "bounds-check": 5,
             "null-check": 3,
             "unmatched": 2,
@@ -696,8 +696,8 @@ def test_trigger_coverage_excludes_unmatched():
     }
 
     # Verify unmatched is in data but should be excluded from table
-    assert trigger_coverage["glm5.2"]["unmatched"] == 2
-    assert trigger_coverage["glm5.2"]["bounds-check"] == 5
+    assert trigger_coverage["glm5.3"]["unmatched"] == 2
+    assert trigger_coverage["glm5.3"]["bounds-check"] == 5
 
 
 class TestRenderMarkdownSkeleton:
@@ -737,7 +737,7 @@ def test_consensus_participations_do_not_exceed_findings():
     """Consensus total for each model must be <= its deduped finding count.
 
     Regression: cross-file fallback would seed one group per other model without
-    checking if finding1 was already consumed, causing over-counting (e.g., glm5.2
+    checking if finding1 was already consumed, causing over-counting (e.g., glm5.3
     reported 9 consensus participations with only 7 deduped findings).
 
     Mutation that makes this fail: Remove the fallback_used guard at
