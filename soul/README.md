@@ -44,7 +44,7 @@ encodes the **severity signal**: when this reviewer swears, the issue is serious
 python -m torvalds_skill soul
 
 # Use a different model
-python -m torvalds_skill soul --model glm5.2 --out soul/soul-glm.md
+python -m torvalds_skill soul --model glm5.3 --out soul/glm5.3/soul.md
 python -m torvalds_skill soul --model mistral-small-4-119b --out soul/soul-mistral.md
 python -m torvalds_skill soul --model qwen3.8-27b --out soul/soul-qwen.md
 ```

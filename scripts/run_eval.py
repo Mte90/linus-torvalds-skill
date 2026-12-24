@@ -1150,7 +1150,7 @@ def _run_codebase_mode(args) -> None:
 
     # Determine output path
     if args.out is None:
-        output_path = ROOT / "data" / "eval_results_codebase.jsonl"
+        output_path = ROOT / "data" / "eval" / "eval_results_codebase.jsonl"
     else:
         output_path = Path(args.out)
 
@@ -1249,7 +1249,7 @@ def _run_codebase_mode(args) -> None:
 
 def _print_codebase_status(args) -> None:
     """Print completion status table for codebase mode (model, skill) cells."""
-    out_path = args.out or str(ROOT / "data" / "eval_results_codebase.jsonl")
+    out_path = args.out or str(ROOT / "data" / "eval" / "eval_results_codebase.jsonl")
     output_path = Path(out_path)
 
     # Determine models to show
@@ -1404,13 +1404,13 @@ Examples:
 
     # --stamp-judge-model: tag records, no API calls
     if args.stamp_judge_model:
-        out_path = args.out or str(ROOT / "data" / "eval_results_codebase.jsonl")
+        out_path = args.out or str(ROOT / "data" / "eval" / "eval_results_codebase.jsonl")
         _stamp_judge_model(Path(out_path), args.stamp_judge_model)
         sys.exit(0)
 
     # --rescore-errors: re-judge failed scores in place, no review calls
     if args.rescore_errors:
-        out_path = args.out or str(ROOT / "data" / "eval_results_codebase.jsonl")
+        out_path = args.out or str(ROOT / "data" / "eval" / "eval_results_codebase.jsonl")
         _rescore_errors(Path(out_path), args.judge_model, args.rescore_limit)
         sys.exit(0)
 

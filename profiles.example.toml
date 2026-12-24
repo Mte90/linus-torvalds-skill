@@ -4,7 +4,7 @@
 # Environment variables (LLM_PROFILE_<NAME>__<FIELD>) take precedence over TOML.
 #
 # Example:
-# [profiles.glm5.2]
+# [profiles.glm5.3]
 # reasoning = true
 # timeout = 900
 # max_tokens = 32000

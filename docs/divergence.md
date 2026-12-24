@@ -2,7 +2,7 @@
 
 Per-category analysis of what each model kept, dropped, or re-weighted from the same corpus (38,293 review moves).
 
-> **Scope note:** this analysis covers the original four variants (gpt-oss-120b, glm5.2, mistral-small-4-119b, qwen3.8-27b). The glm5.3 and deepseek-v4.1-flash variants (added 2026-11-24) are not yet covered — the same methodology applies when extending it.
+> **Scope note:** this is a historical analysis of the original four variants (gpt-oss-120b, glm5.2, mistral-small-4-119b, qwen3.8-27b), kept for the record; the glm5.2 variant has since been removed from the pipeline. The glm5.3 and deepseek-v4.1-flash variants (added 2026-11-24) are not covered — the same methodology applies when extending it.
 
 ## Shared Core (All Four Models Agree)
 
@@ -52,7 +52,7 @@ All four variants enforce: **Correctness > Performance > Complexity > Style**
 
 ---
 
-### glm5.2 (`linus-torvalds-skill/glm5.2/skill.md`) — Most Detailed, Reasoning-Heavy
+### glm5.2 (removed variant) — Most Detailed, Reasoning-Heavy
 
 **Structure**: 15 numbered themes, each with 3-4 detailed triggers
 
@@ -168,11 +168,9 @@ Same triggers, different severity assignments:
 
 1. **Pick gpt-oss-120b** if you want the recommended default — balanced coverage, readable, aligns with corpus statistics
 
-2. **Pick glm5.2** if you need deep reasoning — complex architecture reviews, detailed explanations, aggressive on complexity debt
+2. **Pick mistral** if you need speed or small context — CI integration, quick checks, YAML parsing
 
-3. **Pick mistral** if you need speed or small context — CI integration, quick checks, YAML parsing
-
-4. **Pick qwen3.8-27b** if you want balanced practicality — good for general reviews, clear examples, structured format
+3. **Pick qwen3.8-27b** if you want balanced practicality — good for general reviews, clear examples, structured format
 
 **All four variants will catch the same critical bugs** (memory safety, concurrency, API breaks). The differences are in:
 - Depth of explanation

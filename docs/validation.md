@@ -21,8 +21,6 @@ The twelve review files:
 |---|---|---|
 | [`review-gpt-oss-120b.md`](../report/review-gpt-oss-120b.md) | with skill | gpt-oss-120b |
 | [`review-baseline-gpt-oss-120b.md`](../report/baseline/review-baseline-gpt-oss-120b.md) | baseline | gpt-oss-120b |
-| [`review-glm5.2.md`](../report/review-glm5.2.md) | with skill | glm5.2 |
-| [`review-baseline-glm5.2.md`](../report/baseline/review-baseline-glm5.2.md) | baseline | glm5.2 |
 | [`review-glm5.3.md`](../report/review-glm5.3.md) | with skill | glm5.3 |
 | [`review-baseline-glm5.3.md`](../report/baseline/review-baseline-glm5.3.md) | baseline | glm5.3 |
 | [`review-deepseek-v4.1-flash.md`](../report/review-deepseek-v4.1-flash.md) | with skill | deepseek-v4.1-flash |

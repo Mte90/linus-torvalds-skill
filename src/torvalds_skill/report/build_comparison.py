@@ -42,7 +42,6 @@ from torvalds_skill.severity import SEVERITY_MAP  # noqa: E402
 MODELS = [
     ("gpt-oss-120b", "review-gpt-oss-120b.md", "baseline/review-baseline-gpt-oss-120b.md"),
     ("glm5.3", "review-glm5.3.md", "baseline/review-baseline-glm5.3.md"),
-    ("glm5.3", "review-glm5.3.md", "baseline/review-baseline-glm5.3.md"),
     (
         "deepseek-v4.1-flash",
         "review-deepseek-v4.1-flash.md",
@@ -1389,7 +1388,7 @@ def main():
     report_dir = repo_root / "report"
 
     # Load benchmark (graceful skip if missing)
-    benchmark_path = repo_root / "data" / "benchmark.jsonl"
+    benchmark_path = repo_root / "data" / "eval" / "benchmark.jsonl"
     benchmark_records = load_benchmark(benchmark_path)
     benchmark_missing = benchmark_records is None
     if benchmark_missing:
@@ -1519,9 +1518,10 @@ def main():
                 benchmark_matches_path.write_text(json.dumps(matches, indent=2))
 
     # Load eval results for diff-based metrics (graceful skip if files missing)
-    eval_diffs_path = repo_root / "data" / "eval_diffs.jsonl"
-    eval_results_path = repo_root / "data" / "eval_results.jsonl"
+    eval_diffs_path = repo_root / "data" / "eval" / "eval_diffs.jsonl"
+    eval_results_path = repo_root / "data" / "eval" / "eval_results.jsonl"
     refusal_metrics = {}
+    eval_repetitions = 1
 
     if eval_diffs_path.exists() and eval_results_path.exists():
         # Load eval diffs (benchmark records) - no dedup
